@@ -16,7 +16,7 @@ The School ERP Accounting Module utilizes an asynchronous Read Model strategy fo
    Draft and Finalized journals are excluded. Reversed journals are explicitly included alongside their reversal counterparts (which are in `Posted` status), ensuring a transparent audit trail with a net zero economic effect.
 
 3. **No Cached Balances**
-   Current balances are derived strictly through dynamic SQL aggregations of JournalEntry lines. Stored balances are prone to anomalies and concurrency hazards. By executing a sum of `DebitAmount - CreditAmount` on economically effective lines, we ensure an eventually consistent and strictly accurate result.
+   Current balances are derived strictly through dynamic SQL aggregations of JournalEntry lines. Stored balances are prone to anomalies and concurrency hazards. By executing a sum of `DebitAmount - CreditAmount` on economically effective lines, we ensure an accurate result. Balances are dynamically derived from authoritative persisted journal entries at query time.
 
 4. **No N+1 Queries**
    EF Core Projections (`.Select(...)`) are employed to read precisely the required data over SQL joins, avoiding entity tracking overhead and row multiplication (a risk introduced by Compound Journals). 
