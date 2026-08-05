@@ -1,0 +1,33 @@
+# Build output
+bin/
+obj/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# VS Code
+.vscode/
+
+# Environment/secrets
+.env
+.env.*
+secrets.json
+
+# Local databases
+*.mdf
+*.ldf
+*.db
+*.sqlite
+
+# Logs
+*.log
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Legacy data
+dataset1/
+New folder/

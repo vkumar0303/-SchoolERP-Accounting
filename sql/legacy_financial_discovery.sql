@@ -1,0 +1,516 @@
+SELECT COUNT(*) as c FROM Accounts
+GO
+
+SELECT Dormant, COUNT(*) as c FROM Accounts GROUP BY Dormant
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM Accounts
+GO
+
+SELECT DISTINCT DbID FROM Accounts
+GO
+
+SELECT TOP 3 * FROM Accounts
+GO
+
+SELECT COUNT(*) as c FROM Bank
+GO
+
+SELECT Dormant, COUNT(*) as c FROM Bank GROUP BY Dormant
+GO
+
+SELECT TOP 3 * FROM Bank
+GO
+
+SELECT COUNT(*) as c FROM Bills
+GO
+
+SELECT Dormant, COUNT(*) as c FROM Bills GROUP BY Dormant
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM Bills
+GO
+
+SELECT DISTINCT DbID FROM Bills
+GO
+
+SELECT COUNT(DISTINCT AcaSession) as c FROM Bills
+GO
+
+SELECT DISTINCT AcaSession FROM Bills
+GO
+
+SELECT TOP 3 * FROM Bills
+GO
+
+SELECT COUNT(*) as c FROM ChqDrafts
+GO
+
+SELECT Dormant, COUNT(*) as c FROM ChqDrafts GROUP BY Dormant
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM ChqDrafts
+GO
+
+SELECT DISTINCT DbID FROM ChqDrafts
+GO
+
+SELECT COUNT(DISTINCT AcaSession) as c FROM ChqDrafts
+GO
+
+SELECT DISTINCT AcaSession FROM ChqDrafts
+GO
+
+SELECT TOP 3 * FROM ChqDrafts
+GO
+
+SELECT COUNT(*) as c FROM FeeCaption
+GO
+
+SELECT Dormant, COUNT(*) as c FROM FeeCaption GROUP BY Dormant
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM FeeCaption
+GO
+
+SELECT DISTINCT DbID FROM FeeCaption
+GO
+
+SELECT TOP 3 * FROM FeeCaption
+GO
+
+SELECT COUNT(*) as c FROM FeeCategory
+GO
+
+SELECT Dormant, COUNT(*) as c FROM FeeCategory GROUP BY Dormant
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM FeeCategory
+GO
+
+SELECT DISTINCT DbID FROM FeeCategory
+GO
+
+SELECT TOP 3 * FROM FeeCategory
+GO
+
+SELECT COUNT(*) as c FROM FeeSetup
+GO
+
+SELECT Dormant, COUNT(*) as c FROM FeeSetup GROUP BY Dormant
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM FeeSetup
+GO
+
+SELECT DISTINCT DbID FROM FeeSetup
+GO
+
+SELECT COUNT(DISTINCT AcaSession) as c FROM FeeSetup
+GO
+
+SELECT DISTINCT AcaSession FROM FeeSetup
+GO
+
+SELECT TOP 3 * FROM FeeSetup
+GO
+
+SELECT COUNT(*) as c FROM Installment
+GO
+
+SELECT Dormant, COUNT(*) as c FROM Installment GROUP BY Dormant
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM Installment
+GO
+
+SELECT DISTINCT DbID FROM Installment
+GO
+
+SELECT COUNT(DISTINCT AcaSession) as c FROM Installment
+GO
+
+SELECT DISTINCT AcaSession FROM Installment
+GO
+
+SELECT TOP 3 * FROM Installment
+GO
+
+SELECT COUNT(*) as c FROM PaidAt
+GO
+
+SELECT Dormant, COUNT(*) as c FROM PaidAt GROUP BY Dormant
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM PaidAt
+GO
+
+SELECT DISTINCT DbID FROM PaidAt
+GO
+
+SELECT TOP 3 * FROM PaidAt
+GO
+
+SELECT COUNT(*) as c FROM Pay_Head
+GO
+
+SELECT Dormant, COUNT(*) as c FROM Pay_Head GROUP BY Dormant
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM Pay_Head
+GO
+
+SELECT DISTINCT DbID FROM Pay_Head
+GO
+
+SELECT TOP 3 * FROM Pay_Head
+GO
+
+SELECT COUNT(*) as c FROM Payments
+GO
+
+SELECT Dormant, COUNT(*) as c FROM Payments GROUP BY Dormant
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM Payments
+GO
+
+SELECT DISTINCT DbID FROM Payments
+GO
+
+SELECT TOP 3 * FROM Payments
+GO
+
+SELECT COUNT(*) as c FROM Receipt
+GO
+
+SELECT Dormant, COUNT(*) as c FROM Receipt GROUP BY Dormant
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM Receipt
+GO
+
+SELECT DISTINCT DbID FROM Receipt
+GO
+
+SELECT COUNT(DISTINCT AcaSession) as c FROM Receipt
+GO
+
+SELECT DISTINCT AcaSession FROM Receipt
+GO
+
+SELECT TOP 3 * FROM Receipt
+GO
+
+SELECT COUNT(*) as c FROM ReceiptDtls
+GO
+
+SELECT Dormant, COUNT(*) as c FROM ReceiptDtls GROUP BY Dormant
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM ReceiptDtls
+GO
+
+SELECT DISTINCT DbID FROM ReceiptDtls
+GO
+
+SELECT COUNT(DISTINCT AcaSession) as c FROM ReceiptDtls
+GO
+
+SELECT DISTINCT AcaSession FROM ReceiptDtls
+GO
+
+SELECT TOP 3 * FROM ReceiptDtls
+GO
+
+SELECT COUNT(*) as c FROM Reg_Fee_Setup
+GO
+
+SELECT Dormant, COUNT(*) as c FROM Reg_Fee_Setup GROUP BY Dormant
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM Reg_Fee_Setup
+GO
+
+SELECT DISTINCT DbID FROM Reg_Fee_Setup
+GO
+
+SELECT COUNT(DISTINCT AcaSession) as c FROM Reg_Fee_Setup
+GO
+
+SELECT DISTINCT AcaSession FROM Reg_Fee_Setup
+GO
+
+SELECT TOP 3 * FROM Reg_Fee_Setup
+GO
+
+SELECT COUNT(*) as c FROM TxDetails
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM TxDetails
+GO
+
+SELECT DISTINCT DbID FROM TxDetails
+GO
+
+SELECT TOP 3 * FROM TxDetails
+GO
+
+SELECT COUNT(*) as c FROM WaveorCharge
+GO
+
+SELECT Dormant, COUNT(*) as c FROM WaveorCharge GROUP BY Dormant
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM WaveorCharge
+GO
+
+SELECT DISTINCT DbID FROM WaveorCharge
+GO
+
+SELECT COUNT(DISTINCT AcaSession) as c FROM WaveorCharge
+GO
+
+SELECT DISTINCT AcaSession FROM WaveorCharge
+GO
+
+SELECT TOP 3 * FROM WaveorCharge
+GO
+
+SELECT COUNT(*) as c FROM ConLateFee
+GO
+
+SELECT Dormant, COUNT(*) as c FROM ConLateFee GROUP BY Dormant
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM ConLateFee
+GO
+
+SELECT DISTINCT DbID FROM ConLateFee
+GO
+
+SELECT COUNT(DISTINCT AcaSession) as c FROM ConLateFee
+GO
+
+SELECT DISTINCT AcaSession FROM ConLateFee
+GO
+
+SELECT TOP 3 * FROM ConLateFee
+GO
+
+SELECT COUNT(*) as c FROM ConLateFeeTransport
+GO
+
+SELECT Dormant, COUNT(*) as c FROM ConLateFeeTransport GROUP BY Dormant
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM ConLateFeeTransport
+GO
+
+SELECT DISTINCT DbID FROM ConLateFeeTransport
+GO
+
+SELECT COUNT(DISTINCT AcaSession) as c FROM ConLateFeeTransport
+GO
+
+SELECT DISTINCT AcaSession FROM ConLateFeeTransport
+GO
+
+SELECT TOP 3 * FROM ConLateFeeTransport
+GO
+
+SELECT COUNT(*) as c FROM CashDenom
+GO
+
+SELECT Dormant, COUNT(*) as c FROM CashDenom GROUP BY Dormant
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM CashDenom
+GO
+
+SELECT DISTINCT DbID FROM CashDenom
+GO
+
+SELECT COUNT(DISTINCT AcaSession) as c FROM CashDenom
+GO
+
+SELECT DISTINCT AcaSession FROM CashDenom
+GO
+
+SELECT TOP 3 * FROM CashDenom
+GO
+
+SELECT COUNT(*) as c FROM Inwards
+GO
+
+SELECT Dormant, COUNT(*) as c FROM Inwards GROUP BY Dormant
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM Inwards
+GO
+
+SELECT DISTINCT DbID FROM Inwards
+GO
+
+SELECT TOP 3 * FROM Inwards
+GO
+
+SELECT COUNT(*) as c FROM Outwards
+GO
+
+SELECT Dormant, COUNT(*) as c FROM Outwards GROUP BY Dormant
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM Outwards
+GO
+
+SELECT DISTINCT DbID FROM Outwards
+GO
+
+SELECT TOP 3 * FROM Outwards
+GO
+
+SELECT COUNT(*) as c FROM Item
+GO
+
+SELECT Dormant, COUNT(*) as c FROM Item GROUP BY Dormant
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM Item
+GO
+
+SELECT DISTINCT DbID FROM Item
+GO
+
+SELECT TOP 3 * FROM Item
+GO
+
+SELECT COUNT(*) as c FROM ItemGr
+GO
+
+SELECT Dormant, COUNT(*) as c FROM ItemGr GROUP BY Dormant
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM ItemGr
+GO
+
+SELECT DISTINCT DbID FROM ItemGr
+GO
+
+SELECT TOP 3 * FROM ItemGr
+GO
+
+SELECT COUNT(*) as c FROM ItemTr
+GO
+
+SELECT Dormant, COUNT(*) as c FROM ItemTr GROUP BY Dormant
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM ItemTr
+GO
+
+SELECT DISTINCT DbID FROM ItemTr
+GO
+
+SELECT TOP 3 * FROM ItemTr
+GO
+
+SELECT COUNT(*) as c FROM Hostel
+GO
+
+SELECT Dormant, COUNT(*) as c FROM Hostel GROUP BY Dormant
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM Hostel
+GO
+
+SELECT DISTINCT DbID FROM Hostel
+GO
+
+SELECT COUNT(DISTINCT AcaSession) as c FROM Hostel
+GO
+
+SELECT DISTINCT AcaSession FROM Hostel
+GO
+
+SELECT TOP 3 * FROM Hostel
+GO
+
+SELECT COUNT(*) as c FROM AcaSession
+GO
+
+SELECT Dormant, COUNT(*) as c FROM AcaSession GROUP BY Dormant
+GO
+
+SELECT COUNT(DISTINCT DbID) as c FROM AcaSession
+GO
+
+SELECT DISTINCT DbID FROM AcaSession
+GO
+
+SELECT TOP 3 * FROM AcaSession
+GO
+
+SELECT Acc_Type, COUNT(*) as c FROM Accounts GROUP BY Acc_Type
+GO
+
+SELECT TOP 10 Acc_ID, Acc_Name, Acc_Type, Acc_Desc FROM Accounts
+GO
+
+SELECT COUNT(*) as un_c FROM Payments p LEFT JOIN Accounts a ON p.Acc_ID = a.Acc_ID WHERE a.Acc_ID IS NULL
+GO
+
+SELECT COUNT(*) as un_c FROM Inwards i LEFT JOIN Accounts a ON i.Acc_ID = a.Acc_ID WHERE a.Acc_ID IS NULL
+GO
+
+SELECT COUNT(*) as un_c FROM ItemTr i LEFT JOIN Accounts a ON i.Acc_ID = a.Acc_ID WHERE a.Acc_ID IS NULL
+GO
+
+SELECT Pay_Head_Name, COUNT(*) as c FROM Pay_Head GROUP BY Pay_Head_Name
+GO
+
+SELECT COUNT(*) as un_c FROM Payments p LEFT JOIN Pay_Head h ON p.Pay_Head_ID = h.Pay_Head_ID WHERE h.Pay_Head_ID IS NULL
+GO
+
+SELECT COUNT(*) as c FROM Receipt
+GO
+
+SELECT COUNT(*) as c FROM ReceiptDtls
+GO
+
+SELECT COUNT(*) as c FROM Receipt r JOIN ReceiptDtls d ON r.RecID = d.RecID
+GO
+
+SELECT r.RecID, r.AmountPaid, SUM(d.Amount) as SumAmount FROM Receipt r JOIN ReceiptDtls d ON r.RecID = d.RecID GROUP BY r.RecID, r.AmountPaid HAVING r.AmountPaid <> SUM(d.Amount)
+GO
+
+SELECT TOP 50 Caption FROM FeeCaption
+GO
+
+SELECT TOP 50 FeeName, Caption FROM FeeSetup
+GO
+
+SELECT TOP 50 FeeHeading FROM Receipt GROUP BY FeeHeading
+GO
+
+SELECT AcaSession, COUNT(*) as c FROM AcaSession GROUP BY AcaSession
+GO
+
+SELECT AcaSession, MIN(FeeDate) as min_date, MAX(FeeDate) as max_date FROM Receipt GROUP BY AcaSession
+GO
+
+SELECT TOP 5 RecDate, FeeDate FROM Receipt WHERE RecDate IS NOT NULL
+GO
+
+SELECT DOCancel, COUNT(*) as c FROM Receipt GROUP BY DOCancel
+GO
+
+SELECT TxStatus, COUNT(*) as c FROM Receipt GROUP BY TxStatus
+GO
+
+SELECT COUNT(*) as c FROM INFORMATION_SCHEMA.COLUMNS WHERE COLUMN_NAME LIKE '%Debit%' OR COLUMN_NAME LIKE '%Credit%' OR COLUMN_NAME LIKE '%Dr%' OR COLUMN_NAME LIKE '%Cr%' OR COLUMN_NAME LIKE '%Ledger%' OR COLUMN_NAME LIKE '%Journal%' OR COLUMN_NAME LIKE '%Voucher%'
+GO
+
+SELECT TABLE_NAME, COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE COLUMN_NAME LIKE '%Debit%' OR COLUMN_NAME LIKE '%Credit%' OR COLUMN_NAME LIKE '%Dr%' OR COLUMN_NAME LIKE '%Cr%' OR COLUMN_NAME LIKE '%Ledger%' OR COLUMN_NAME LIKE '%Journal%' OR COLUMN_NAME LIKE '%Voucher%'
+GO
+

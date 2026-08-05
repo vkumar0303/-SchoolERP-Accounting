@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SchoolERP.Api/SchoolERP.Api.csproj" />
+    <Project Path="src/SchoolERP.Application/SchoolERP.Application.csproj" />
+    <Project Path="src/SchoolERP.Contracts/SchoolERP.Contracts.csproj" />
+    <Project Path="src/SchoolERP.Domain/SchoolERP.Domain.csproj" />
+    <Project Path="src/SchoolERP.Infrastructure/SchoolERP.Infrastructure.csproj" />
+    <Project Path="src/SchoolERP.UI.Shared/SchoolERP.UI.Shared.csproj" />
+    <Project Path="src/SchoolERP.Web/SchoolERP.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SchoolERP.Application.Tests/SchoolERP.Application.Tests.csproj" />
+    <Project Path="tests/SchoolERP.Domain.Tests/SchoolERP.Domain.Tests.csproj" />
+    <Project Path="tests/SchoolERP.IntegrationTests/SchoolERP.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

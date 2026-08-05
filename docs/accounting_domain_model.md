@@ -1,0 +1,107 @@
+# Accounting Domain Model
+
+This document outlines the core domain entities for the new School ERP Accounting Module.
+
+## Domain Model Diagram
+
+```mermaid
+erDiagram
+    Organization ||--o{ Branch : "has"
+    Organization ||--o{ FinancialYear : "has"
+    FinancialYear ||--o{ AccountingPeriod : "divided into"
+    AccountGroup ||--o{ LedgerAccount : "contains"
+    AccountGroup ||--o{ AccountGroup : "parent of"
+    
+    Voucher ||--|| JournalEntry : "generates"
+    JournalEntry ||--o{ JournalEntryLine : "contains"
+    
+    LedgerAccount ||--o{ JournalEntryLine : "balances in"
+    CostCenter ||--o{ JournalEntryLine : "allocates to"
+    
+    SourceReference ||--|| JournalEntry : "traces to"
+    ImportBatch ||--o{ SourceReference : "processes"
+    ImportBatch ||--o{ MigrationException : "generates"
+    
+    AccountingMappingRule ||--o{ AccountingMappingRuleLine : "contains"
+    AccountingMappingRuleLine }o--|| LedgerAccount : "maps to"
+```
+
+## Core Entities
+
+### Organization
+Represents the school/legal accounting entity.
+- `OrganizationId`
+- `Name`
+- `LegalName`
+- `PAN`
+- `GSTIN`
+- `Address`
+- `BaseCurrency`
+- `FiscalYearStartMonth` (Default: 4 for April)
+
+### Branch
+Optional dimension for multi-branch/school deployments.
+- `BranchId`
+- `OrganizationId`
+- `Name`
+- `Code`
+
+### FinancialYear
+- `FinancialYearId`
+- `OrganizationId`
+- `Name` (e.g., "2024-25")
+- `StartDate`
+- `EndDate`
+- `Status` (OPEN, CLOSING, CLOSED)
+
+### AccountingPeriod
+Monthly/period-level control within a FinancialYear.
+- `AccountingPeriodId`
+- `FinancialYearId`
+- `Name` (e.g., "April 2025")
+- `StartDate`
+- `EndDate`
+- `Status` (OPEN, LOCKED, CLOSED)
+*Purpose*: Useful for monthly reconciliation, preventing backdated postings into closed months without opening the entire year.
+
+### AccountGroup & LedgerAccount
+Chart of Accounts hierarchy.
+- `AccountGroup`: `AccountGroupId`, `ParentGroupId`, `Name`, `AccountType` (ASSET, LIABILITY, EQUITY, INCOME, EXPENSE)
+- `LedgerAccount`: `LedgerAccountId`, `AccountCode`, `Name`, `Description`, `AccountGroupId`, `AccountType`, `NormalBalance`, `IsControlAccount`, `AllowDirectPosting`, `IsActive`, `CreatedAt`, `UpdatedAt`
+
+### CostCenter
+- `CostCenterId`, `Code`, `Name`, `IsActive`
+*Examples*: Administration, Primary Section, Transport, Hostel, Laboratory.
+
+### PartyReference
+- `PartyReferenceId`, `PartyType` (STUDENT, VENDOR, EMPLOYEE, OTHER), `OperationalIdentifier` (e.g., ERP Student ID)
+*Purpose*: Links accounting transactions to operational identities without duplicating them.
+
+### Voucher
+The business transaction document.
+- `VoucherId`, `VoucherNumber`, `VoucherType` (RECEIPT, PAYMENT, CONTRA, JOURNAL, PURCHASE, INCOME, DEBIT NOTE, CREDIT NOTE, OPENING BALANCE)
+- `VoucherDate`, `FinancialYearId`, `AccountingPeriodId`
+- `Description`, `ReferenceNumber`
+- `Status` (DRAFT, SUBMITTED, APPROVED, POSTED, REVERSED, CANCELLED)
+- `CreatedBy`, `CreatedAt`, `ApprovedBy`, `ApprovedAt`, `PostedAt`
+
+### JournalEntry & JournalEntryLine
+The accounting effect of a posted Voucher. One Voucher generates exactly One JournalEntry.
+- `JournalEntry`: `JournalEntryId`, `VoucherId`, `PostingDate`
+- `JournalEntryLine`: `JournalEntryLineId`, `JournalEntryId`, `LedgerAccountId`, `DebitAmount`, `CreditAmount`, `Description`, `CostCenterId`, `PartyReferenceId`
+
+### Source Traceability
+- `SourceReference`: `SourceSystem` (e.g., LegacySchoolERP), `SourceTable`, `SourceRecordKey`, `LegacyIdentifier`, `ImportBatchId`, `MappingRuleId`, `SourceTransactionDate`
+*Purpose*: Enables tracing any ledger line back to the exact ERP operational record.
+
+### AccountingMappingRule & AccountingMappingRuleLine
+Configurable rules to map operational events to accounting entries supporting complex multi-line journals.
+- `AccountingMappingRule`: `RuleId`, `SourceEvent`, `Conditions`
+- `AccountingMappingRuleLine`: `RuleLineId`, `RuleId`, `LineType` (DEBIT/CREDIT), `LedgerAccountId`, `CalculationExpression`
+
+### MigrationException
+- `ExceptionId`, `ImportBatchId`, `SourceReference`, `ExceptionType`, `ExpectedAmount`, `ActualAmount`, `Difference`, `Status`, `Resolution`, `ResolvedBy`, `ResolvedAt`
+*Purpose*: Handles validation failures during migration without silently adjusting balances.
+
+### AuditLog
+- Tracks user, timestamp, action, and changes across all financial configuration and posting operations.

@@ -1,0 +1,326 @@
+{
+  "rel_tests": [
+    {
+      "Name": "A: RecNo",
+      "Receipt Headers Matched": 17187,
+      "Receipt Headers Unmatched": 48304,
+      "ReceiptDtls Matched": 276000,
+      "ReceiptDtls Orphan": 3528,
+      "Multiplication (M:N collision)": 1113344,
+      "Coverage %": 98.74
+    },
+    {
+      "Name": "B: RecNo, UniReg",
+      "Receipt Headers Matched": 63691,
+      "Receipt Headers Unmatched": 1800,
+      "ReceiptDtls Matched": 275998,
+      "ReceiptDtls Orphan": 3530,
+      "Multiplication (M:N collision)": 1986,
+      "Coverage %": 98.74
+    },
+    {
+      "Name": "C: RecNo, UniReg, AcaSession",
+      "Receipt Headers Matched": 64291,
+      "Receipt Headers Unmatched": 1200,
+      "ReceiptDtls Matched": 275998,
+      "ReceiptDtls Orphan": 3530,
+      "Multiplication (M:N collision)": 12,
+      "Coverage %": 98.74
+    },
+    {
+      "Name": "D: RecNo, UniReg, FeeDate",
+      "Receipt Headers Matched": 63226,
+      "Receipt Headers Unmatched": 2265,
+      "ReceiptDtls Matched": 164688,
+      "ReceiptDtls Orphan": 114840,
+      "Multiplication (M:N collision)": 1532,
+      "Coverage %": 58.92
+    },
+    {
+      "Name": "E: GUID",
+      "Receipt Headers Matched": 0,
+      "Receipt Headers Unmatched": 65491,
+      "ReceiptDtls Matched": 0,
+      "ReceiptDtls Orphan": 279528,
+      "Multiplication (M:N collision)": 0,
+      "Coverage %": 0.0
+    }
+  ],
+  "recon": {
+    "total": 64292,
+    "exact": 64247,
+    "mismatches": 45,
+    "total_mismatch_val": 42430.0,
+    "pos_diff": 5,
+    "neg_diff": 40,
+    "payable_exact": 47949,
+    "samples": [
+      {
+        "RecNo": 800391,
+        "UniReg": 3798,
+        "AcaSession": "2019-20",
+        "AmountPaid": 1050.0,
+        "AmountPayable": 1050.0,
+        "SumAmount": 1350.0
+      },
+      {
+        "RecNo": 800467,
+        "UniReg": 3714,
+        "AcaSession": "2019-20",
+        "AmountPaid": 1200.0,
+        "AmountPayable": 1200.0,
+        "SumAmount": 1500.0
+      },
+      {
+        "RecNo": 800468,
+        "UniReg": 3713,
+        "AcaSession": "2019-20",
+        "AmountPaid": 1450.0,
+        "AmountPayable": 1450.0,
+        "SumAmount": 1750.0
+      },
+      {
+        "RecNo": 800931,
+        "UniReg": 4408,
+        "AcaSession": "2021-22",
+        "AmountPaid": 1440.0,
+        "AmountPayable": 1440.0,
+        "SumAmount": 2880.0
+      },
+      {
+        "RecNo": 801017,
+        "UniReg": 272,
+        "AcaSession": "2019-20",
+        "AmountPaid": 1200.0,
+        "AmountPayable": 1200.0,
+        "SumAmount": 1350.0
+      }
+    ]
+  },
+  "status": {
+    "r_dormant": [
+      {
+        "Dormant": -2,
+        "c": 1185
+      },
+      {
+        "Dormant": -1,
+        "c": 156
+      },
+      {
+        "Dormant": 0,
+        "c": 64150
+      }
+    ],
+    "rd_dormant": [
+      {
+        "Dormant": -2,
+        "c": 3497
+      },
+      {
+        "Dormant": -1,
+        "c": 906
+      },
+      {
+        "Dormant": 0,
+        "c": 275011
+      },
+      {
+        "Dormant": 1,
+        "c": 112
+      },
+      {
+        "Dormant": 11,
+        "c": 2
+      }
+    ],
+    "docancel": [
+      {
+        "DOCancel": null,
+        "c": 65491
+      }
+    ],
+    "txstatus": [
+      {
+        "TxStatus": null,
+        "c": 65491
+      }
+    ],
+    "dormant_sample": [
+      {
+        "RecNo": 909140,
+        "AmountPaid": 7760.0,
+        "Dormant": -1,
+        "FeeDate": 45658.0
+      },
+      {
+        "RecNo": 200001,
+        "AmountPaid": 1.0,
+        "Dormant": -2,
+        "FeeDate": 45748.0
+      },
+      {
+        "RecNo": 200002,
+        "AmountPaid": 1.0,
+        "Dormant": -2,
+        "FeeDate": 45748.0
+      },
+      {
+        "RecNo": 200003,
+        "AmountPaid": 2.0,
+        "Dormant": -2,
+        "FeeDate": 45778.0
+      },
+      {
+        "RecNo": 200004,
+        "AmountPaid": 1.0,
+        "Dormant": -2,
+        "FeeDate": 45748.0
+      }
+    ]
+  },
+  "accounts": {
+    "count": 538,
+    "distinct": 536,
+    "dups": [
+      {
+        "Acc_ID": 1,
+        "c": 3
+      }
+    ],
+    "dup_sample": [
+      {
+        "Acc_ID": 1,
+        "Acc_Name": "OMKAR",
+        "Dormant": 1,
+        "ModTime": 43329.8135385764
+      },
+      {
+        "Acc_ID": 1,
+        "Acc_Name": "OMKAR NATH",
+        "Dormant": 1,
+        "ModTime": 43329.8165032176
+      },
+      {
+        "Acc_ID": 1,
+        "Acc_Name": "OMKAR NATH",
+        "Dormant": 0,
+        "ModTime": 43329.8171048495
+      }
+    ],
+    "types": [
+      {
+        "Acc_Type": "INTERNAL",
+        "c": 538
+      }
+    ],
+    "pay_count": 4536,
+    "pay_acc_join": 4548
+  },
+  "pay_head": {
+    "count": 86,
+    "distinct": 84,
+    "dups": [
+      {
+        "Pay_Head_ID": 1,
+        "Pay_Head_Name": "SALARY",
+        "c": 3
+      }
+    ],
+    "dup_sample": [
+      {
+        "Pay_Head_ID": 1,
+        "Pay_Head_Name": "SALARY",
+        "Dormant": 1
+      },
+      {
+        "Pay_Head_ID": 1,
+        "Pay_Head_Name": "SALARY",
+        "Dormant": 1
+      },
+      {
+        "Pay_Head_ID": 1,
+        "Pay_Head_Name": "SALARY",
+        "Dormant": 0
+      }
+    ]
+  },
+  "sessions": [
+    {
+      "Session": "2018-19",
+      "Start": "2018-04-01",
+      "End": "2019-03-31"
+    },
+    {
+      "Session": "2019-20",
+      "Start": "2019-04-01",
+      "End": "2020-03-31"
+    },
+    {
+      "Session": "2020-21",
+      "Start": "2020-04-01",
+      "End": "2021-03-31"
+    },
+    {
+      "Session": "2021-22",
+      "Start": "2021-04-01",
+      "End": "2022-03-31"
+    },
+    {
+      "Session": "2022-23",
+      "Start": "2022-04-01",
+      "End": "2023-03-31"
+    },
+    {
+      "Session": "2023-24",
+      "Start": "2023-04-01",
+      "End": "2024-03-31"
+    },
+    {
+      "Session": "2024-25",
+      "Start": "2024-04-01",
+      "End": "2025-03-31"
+    },
+    {
+      "Session": "2025-26",
+      "Start": "2025-04-01",
+      "End": "2026-03-31"
+    },
+    {
+      "Session": "2026-27",
+      "Start": "2026-04-01",
+      "End": "2027-03-31"
+    }
+  ],
+  "dates": [
+    {
+      "OADate": 43331,
+      "Date": "2018-08-19"
+    },
+    {
+      "OADate": 43556,
+      "Date": "2019-04-01"
+    },
+    {
+      "OADate": 43738,
+      "Date": "2019-09-30"
+    },
+    {
+      "OADate": 45658,
+      "Date": "2025-01-01"
+    },
+    {
+      "OADate": 45705,
+      "Date": "2025-02-17"
+    },
+    {
+      "OADate": 46082,
+      "Date": "2026-03-01"
+    },
+    {
+      "OADate": -1,
+      "Date": null
+    }
+  ],
+  "double_entry": []
+}

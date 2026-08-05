@@ -1,0 +1,213 @@
+School ERP Accounting Module
+Project Blueprint
+Blazor + .NET MAUI Blazor Hybrid | Modular Monolith | Real-Data-First Development
+1. Project Purpose
+Build a commercially usable accounting panel integrated with an existing school ERP. The system must use real ERP data, preserve accounting correctness, support double-entry bookkeeping, and generate auditable financial reports including Trial Balance, Profit & Loss, Balance Sheet, ledgers, cash/bank books, receivables/payables, vouchers, reconciliation, budgets, fixed assets, and management reports.
+2. Non-Negotiable Development Principles
+Data-first, not UI-first. No dashboard or report is considered complete until its data source and accounting logic are proven.
+Never fabricate, estimate, silently fill, or invent financial values. Missing or unmapped data must be explicit.
+Existing ERP historical tables are treated as source data and should initially be read-only.
+All posted accounting transactions must use double-entry bookkeeping: total debit must equal total credit.
+Financial reports must derive from the accounting ledger, not from ad-hoc UI queries against unrelated ERP tables.
+Posted financial records are immutable in normal operation; corrections use reversal/adjustment entries.
+Every migrated or generated accounting entry must retain traceability to its source ERP record.
+Build and validate one bounded task at a time. Each task ends with build/tests/evidence and STOP.
+3. Primary Users
+Accountant / Accounts Clerk – creates vouchers, manages ledgers, performs reconciliation.
+Senior Accountant / Finance Manager – approves transactions, reviews reports and period closing.
+Principal / Management – views dashboards, P&L, balances, budgets and departmental performance.
+Administrator – configures financial years, accounts, permissions and integrations.
+Auditor – read-only access to vouchers, journals, source references and audit trail.
+4. Target Technology Stack
+Area
+Technology
+Language
+C#
+Runtime / Platform
+.NET
+Web UI
+Blazor Web App
+Desktop / Mobile
+.NET MAUI Blazor Hybrid
+Backend
+ASP.NET Core Web API
+ORM
+Entity Framework Core
+Database
+SQL Server
+Authentication
+ASP.NET Core Identity
+Authorization
+Role + policy-based authorization
+Logging
+Serilog
+Testing
+xUnit; integration tests against controlled test data
+API Documentation
+OpenAPI / Swagger
+Version Control
+Git
+Architecture
+Modular monolith; avoid microservices initially
+5. Proposed Solution Structure
+SchoolERP.sln
+  src/
+    SchoolERP.Domain
+      Accounting/
+      Shared/
+    SchoolERP.Application
+      Accounting/
+      Reporting/
+      Integrations/
+    SchoolERP.Infrastructure
+      Persistence/
+      LegacyERP/
+      Reporting/
+    SchoolERP.Contracts
+    SchoolERP.Api
+    SchoolERP.Web              (Blazor)
+    SchoolERP.Maui             (.NET MAUI Blazor Hybrid)
+    SchoolERP.UI.Shared        (shared Razor components)
+  tests/
+    SchoolERP.Domain.Tests
+    SchoolERP.Application.Tests
+    SchoolERP.IntegrationTests
+6. Architectural Flow
+Existing School ERP
+        ↓
+Legacy ERP Read Layer / Adapters
+        ↓
+Business Event / Integration Mapping
+        ↓
+Voucher / Accounting Command
+        ↓
+Validation + Posting Engine
+        ↓
+Journal Entry + Journal Lines
+        ↓
+General Ledger
+        ↓
+Trial Balance
+        ↓
+P&L / Balance Sheet / Cash Flow / Management Reports
+7. Accounting Core
+The accounting engine is the system of record for financial reporting. Core entities should include:
+FinancialYear and AccountingPeriod
+AccountGroup and LedgerAccount (Chart of Accounts)
+CostCenter
+VoucherType, Voucher and VoucherLine
+JournalEntry and JournalEntryLine
+Party / Student / Vendor / Employee references
+BankAccount, BankTransaction and BankReconciliation
+Budget and BudgetLine
+FixedAsset and DepreciationEntry
+TaxCode / statutory configuration
+AuditLog
+ImportBatch and SourceReference
+8. Required Voucher Types
+Receipt Voucher
+Payment Voucher
+Contra Voucher
+Journal Voucher
+Purchase Voucher
+Sales / Income Voucher
+Debit Note
+Credit Note
+9. Required Financial Reports
+Day Book / Journal Register
+General Ledger / Account Ledger
+Trial Balance
+Profit & Loss / Income & Expenditure
+Balance Sheet
+Cash Flow Statement
+Cash Book
+Bank Book
+Receivables and student outstanding ageing
+Payables and vendor ageing
+Fee-head income analysis
+Expense analysis
+Cost-centre / department reporting
+Budget vs Actual
+Bank Reconciliation
+Voucher registers
+Fixed Asset Register
+Audit Trail
+10. Legacy ERP Integration Strategy
+Do not immediately migrate all historical data. First inventory the ERP schema and identify financially relevant tables. Create a mapping catalogue containing source table, source key, business meaning, accounting event, debit account, credit account, financial year/session relationship, and known data-quality issues.
+Start validation with one complete historical financial period. Generate accounting entries into the new accounting schema and reconcile totals against the original ERP. Expand to additional years only after the mapping is proven.
+11. Source Traceability Requirements
+Every imported/generated financial record should be able to answer:
+Which ERP table produced this entry?
+Which ERP record ID produced it?
+Which import batch processed it?
+Which posting rule was applied?
+When was it imported/posted?
+Was it changed, reversed, or corrected later?
+12. Blazor and MAUI Responsibilities
+Blazor Web App is the primary full accounting workspace for accountants and administrators: masters, vouchers, ledgers, reconciliation, reports, configuration and audit.
+.NET MAUI Blazor Hybrid reuses shared Razor components and the same application/API layer for Windows/Android/iOS. It should initially focus on management dashboards, approvals, voucher review, attachments and selected operational workflows rather than duplicating every desktop accounting screen.
+13. Security and Controls
+Draft → Submitted → Approved → Posted workflow.
+Role/policy authorization for create, approve, post, reverse, close period and configure accounts.
+Closed accounting periods cannot accept ordinary postings.
+Posted vouchers cannot be silently edited or deleted.
+Reversal entries retain links to the original transaction.
+Audit log records user, timestamp, action and material changes.
+14. Data Accuracy Gates
+No financial report without documented source tables and mapping rules.
+No posting if debit and credit totals differ.
+No historical migration without reconciliation totals.
+No UI placeholder may be presented as real financial data.
+Unknown mappings are quarantined/reported rather than guessed.
+Automated tests must cover posting rules and report totals.
+15. Phased Delivery Plan
+Phase
+Deliverable
+Phase 0 – Discovery
+Inventory ERP schema, data dictionary, financial table map, sample-period selection, accounting learning.
+Phase 1 – Foundation
+Create .NET solution, projects, database connectivity, configuration, logging, tests, architecture boundaries.
+Phase 2 – Accounting Domain
+Financial years, chart of accounts, vouchers, journal model, posting engine, validation.
+Phase 3 – Accounting Proof
+Import one real period; produce journal, ledger and Trial Balance; reconcile against ERP.
+Phase 4 – Core Statements
+P&L and Balance Sheet with drill-down to ledger/voucher/source record.
+Phase 5 – ERP Integrations
+Fees first; then refunds/concessions, vendors/purchases, payroll and other financial modules.
+Phase 6 – Banking & Controls
+Cash/bank books, reconciliation, approvals, audit trail, period closing.
+Phase 7 – Advanced Accounting
+Cost centres, budgets, fixed assets/depreciation, tax/statutory extensions.
+Phase 8 – MAUI
+Management/mobile workflows using shared components and the same application/API services.
+Phase 9 – Historical Expansion
+Controlled migration/reconciliation of remaining years after mapping is proven.
+16. Antigravity Working Protocol
+Read this blueprint before modifying the project.
+Work only on the explicitly assigned task; do not pre-build future phases.
+Inspect existing code/schema before making assumptions.
+Never invent database columns, relationships, accounting mappings or business rules.
+If required evidence is missing, report the uncertainty instead of implementing a guess.
+For every task: state files changed, migrations/queries used, tests executed, build result, validation evidence and unresolved issues.
+Do not replace real-data requirements with mock data except isolated unit-test fixtures.
+Do not redesign unrelated UI while working on data/accounting tasks.
+At the end of each task, STOP and wait for the next task.
+17. Definition of the First Major Milestone
+Using one real, well-understood historical financial period from the school ERP, the new module can deterministically transform source transactions into balanced journal entries, generate ledgers and a balanced Trial Balance, generate P&L and Balance Sheet, and drill every material number back to the accounting entry and original ERP source record.
+18. Explicitly Out of Scope at the Start
+Polished dashboard-first development.
+Microservices.
+AI-generated financial values or automatic assumptions.
+Full 10-year migration before one-period reconciliation succeeds.
+Complex GST/TDS/statutory automation before the core ledger is correct.
+Duplicating all desktop accounting screens on mobile during the foundation phase.
+19. Project Success Criteria
+Accounting entries remain balanced and auditable.
+Real ERP data can be mapped without silent assumptions.
+Reports reconcile to source data for validated periods.
+Blazor and MAUI share business logic instead of implementing separate accounting engines.
+The architecture supports future schools/configurations through configurable chart of accounts and posting rules.
+A developer can trace any report value from statement → ledger → journal/voucher → ERP source.
+20. Immediate Next Task
+Do not build accounting screens yet. Begin with Project Discovery: create the solution/repository safely, inspect the supplied ERP schema/data, produce a data dictionary, classify tables by module, identify all financially relevant tables, document keys and relationships, identify financial-year/session fields, and produce a Financial Data Source Map. No accounting mapping should be guessed until the underlying source data is understood.
