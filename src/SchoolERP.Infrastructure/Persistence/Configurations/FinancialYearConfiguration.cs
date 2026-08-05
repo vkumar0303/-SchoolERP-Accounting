@@ -12,6 +12,7 @@ public class FinancialYearConfiguration : IEntityTypeConfiguration<FinancialYear
         builder.HasKey(fy => fy.Id);
 
         builder.Property(fy => fy.Name).IsRequired().HasMaxLength(100);
+        builder.Property<byte[]>("RowVersion").IsRowVersion();
         builder.Property(fy => fy.StartDate).HasColumnType("date");
         builder.Property(fy => fy.EndDate).HasColumnType("date");
         builder.Property(fy => fy.Status).HasConversion<int>(); // Enum as int

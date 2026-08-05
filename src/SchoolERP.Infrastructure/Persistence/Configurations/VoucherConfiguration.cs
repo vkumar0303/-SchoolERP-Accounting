@@ -12,6 +12,7 @@ public class VoucherConfiguration : IEntityTypeConfiguration<Voucher>
         builder.HasKey(v => v.Id);
 
         builder.Property(v => v.VoucherNumber).IsRequired().HasMaxLength(50);
+        builder.Property<byte[]>("RowVersion").IsRowVersion();
         builder.Property(v => v.VoucherType).HasConversion<int>();
         builder.Property(v => v.VoucherDate).HasColumnType("date");
         builder.Property(v => v.Narration).IsRequired().HasMaxLength(2000);

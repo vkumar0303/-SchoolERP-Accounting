@@ -12,6 +12,7 @@ public class AccountingPeriodConfiguration : IEntityTypeConfiguration<Accounting
         builder.HasKey(p => p.Id);
 
         builder.Property(p => p.Name).IsRequired().HasMaxLength(100);
+        builder.Property<byte[]>("RowVersion").IsRowVersion();
         builder.Property(p => p.StartDate).HasColumnType("date");
         builder.Property(p => p.EndDate).HasColumnType("date");
         builder.Property(p => p.Status).HasConversion<int>();

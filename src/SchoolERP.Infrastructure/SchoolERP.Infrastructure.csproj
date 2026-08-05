@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SchoolERP.Domain\SchoolERP.Domain.csproj" />
+    <ProjectReference Include="..\SchoolERP.Application\SchoolERP.Application.csproj" />
   </ItemGroup>
 
 </Project>

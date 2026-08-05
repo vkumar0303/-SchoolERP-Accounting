@@ -12,6 +12,7 @@ public class JournalEntryConfiguration : IEntityTypeConfiguration<JournalEntry>
         builder.HasKey(j => j.Id);
 
         builder.Property(j => j.JournalDate).HasColumnType("date");
+        builder.Property<byte[]>("RowVersion").IsRowVersion();
         builder.Property(j => j.Status).HasConversion<int>();
         builder.Property(j => j.Description).IsRequired().HasMaxLength(2000);
         builder.Property(j => j.PostedBy).HasMaxLength(200);

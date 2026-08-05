@@ -2,9 +2,17 @@ using Microsoft.EntityFrameworkCore;
 using SchoolERP.Domain.Accounting;
 using System.Reflection;
 
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System;
+using SchoolERP.Application.Interfaces;
+using SchoolERP.Application.Exceptions;
+
 namespace SchoolERP.Infrastructure.Persistence;
 
-public class SchoolErpDbContext : DbContext
+public class SchoolErpDbContext : DbContext, IAccountingDbContext
 {
     public SchoolErpDbContext(DbContextOptions<SchoolErpDbContext> options) : base(options)
     {
@@ -24,5 +32,53 @@ public class SchoolErpDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
+    }
+
+    // IAccountingDbContext Implementation
+    public Task<Voucher?> GetVoucherAsync(Guid voucherId, CancellationToken cancellationToken = default)
+    {
+        return Vouchers.SingleOrDefaultAsync(v => v.Id == voucherId, cancellationToken);
+    }
+
+    public async Task<JournalEntry?> GetJournalEntryWithLinesAsync(Guid voucherId, CancellationToken cancellationToken = default)
+    {
+        var journal = await JournalEntries.SingleOrDefaultAsync(j => j.VoucherId == voucherId, cancellationToken);
+        if (journal != null)
+        {
+            // EF Core will automatically fix up navigation property if we load the lines
+            await JournalEntryLines.Where(l => l.JournalEntryId == journal.Id).LoadAsync(cancellationToken);
+        }
+        return journal;
+    }
+
+    public Task<FinancialYear?> GetFinancialYearAsync(Guid financialYearId, CancellationToken cancellationToken = default)
+    {
+        return FinancialYears.SingleOrDefaultAsync(fy => fy.Id == financialYearId, cancellationToken);
+    }
+
+    public Task<AccountingPeriod?> GetAccountingPeriodAsync(Guid accountingPeriodId, CancellationToken cancellationToken = default)
+    {
+        return AccountingPeriods.SingleOrDefaultAsync(p => p.Id == accountingPeriodId, cancellationToken);
+    }
+
+    public Task<List<LedgerAccount>> GetLedgerAccountsAsync(IEnumerable<Guid> ledgerAccountIds, CancellationToken cancellationToken = default)
+    {
+        return LedgerAccounts.Where(l => ledgerAccountIds.Contains(l.Id)).ToListAsync(cancellationToken);
+    }
+
+    public void AddVoucher(Voucher voucher) => Vouchers.Add(voucher);
+
+    public void AddJournalEntry(JournalEntry journalEntry) => JournalEntries.Add(journalEntry);
+
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await base.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new AccountingConcurrencyException("The accounting record changed after it was loaded. Reload and try again.", ex);
+        }
     }
 }
