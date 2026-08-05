@@ -14,7 +14,7 @@ public class VoucherNumberSequenceConfiguration : IEntityTypeConfiguration<Vouch
         builder.HasIndex(x => new { x.OrganizationId, x.FinancialYearId, x.VoucherType })
             .IsUnique();
 
-        builder.Property(x => x.VoucherType).HasConversion<string>().HasMaxLength(50);
+        // VoucherType is persisted as integer by default
 
         builder.HasOne<Organization>()
             .WithMany()

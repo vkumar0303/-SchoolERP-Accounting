@@ -20,21 +20,22 @@ public class VoucherNumberAllocator : IVoucherNumberAllocator
 
     public async Task<int> AllocateNextNumberAsync(Guid organizationId, Guid financialYearId, VoucherType voucherType, CancellationToken cancellationToken = default)
     {
-        const int maxRetries = 5;
+        const int maxRetries = 30;
         int currentRetry = 0;
 
-        while (currentRetry < maxRetries)
+        while (true)
         {
             using var scope = _serviceProvider.CreateScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<SchoolErpDbContext>();
-            VoucherNumberSequence? sequence = null;
 
             try
             {
-                sequence = await dbContext.VoucherNumberSequences
-                    .SingleOrDefaultAsync(x => x.OrganizationId == organizationId &&
-                                               x.FinancialYearId == financialYearId &&
-                                               x.VoucherType == voucherType, cancellationToken);
+                var sequence = await dbContext.VoucherNumberSequences
+                    .FirstOrDefaultAsync(x => 
+                        x.OrganizationId == organizationId &&
+                        x.FinancialYearId == financialYearId &&
+                        x.VoucherType == voucherType, 
+                        cancellationToken);
 
                 if (sequence == null)
                 {
@@ -52,23 +53,17 @@ public class VoucherNumberAllocator : IVoucherNumberAllocator
                 currentRetry++;
                 if (currentRetry >= maxRetries)
                     throw new DomainException($"Failed to allocate voucher number after {maxRetries} concurrent attempts.");
+                    
+                await Task.Delay(Random.Shared.Next(1, 20), cancellationToken);
             }
             catch (DbUpdateException)
             {
-                // Unique constraint violation on the first-row race
-                if (sequence != null && sequence.Id != Guid.Empty && dbContext.Entry(sequence).State == EntityState.Added)
-                {
-                    currentRetry++;
-                    if (currentRetry >= maxRetries)
-                        throw new DomainException($"Failed to allocate initial voucher number sequence after {maxRetries} concurrent attempts.");
-                }
-                else
-                {
-                    throw;
-                }
+                currentRetry++;
+                if (currentRetry >= maxRetries)
+                    throw new DomainException($"Failed to allocate voucher number after {maxRetries} concurrent attempts.");
+                    
+                await Task.Delay(Random.Shared.Next(1, 20), cancellationToken);
             }
         }
-
-        throw new DomainException("Allocation failed.");
     }
 }

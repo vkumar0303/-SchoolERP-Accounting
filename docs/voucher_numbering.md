@@ -28,7 +28,7 @@ Since EF's `Add` doesn't evaluate sequence existence atomically with an update, 
 This is guarded by a Unique Database Constraint `IX_VoucherNumberSequences_OrganizationId_FinancialYearId_VoucherType`. If two threads race, one wins, the other hits a `DbUpdateException`. The retry logic handles this exception, loads the row created by the winning thread, and increments it normally.
 
 ### Optimistic Concurrency 
-Updates to the `LastNumber` property are guarded by a `rowversion` column. Concurrent updates will result in a `DbUpdateConcurrencyException`, triggering a retry (maximum 5 attempts) to reload and re-allocate. 
+Updates to the `LastNumber` property are guarded by a `rowversion` column. We use optimistic concurrency using SQL Server rowversion + bounded retry. Concurrent updates will result in a `DbUpdateConcurrencyException`, triggering a retry (maximum 30 attempts with bounded random backoff) to reload and re-allocate. 
 
 ## Gaps
-If a transaction fails or rolls back, the allocated voucher number is lost. The sequence does not rewind. Gap reuse is explicitly unsupported in this architecture to simplify concurrency and scaling.
+If an allocation successfully commits, that number is permanently consumed. If a later Voucher-creation/business workflow fails, the allocated number is NOT reused and a gap may remain. If the allocation transaction itself fails/rolls back and never commits the increment, that attempted allocation is not considered successfully consumed. Gap reuse is explicitly unsupported in this architecture to simplify concurrency and scaling.

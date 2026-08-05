@@ -577,10 +577,8 @@ namespace SchoolERP.Infrastructure.Migrations
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("datetimeoffset");
 
-                    b.Property<string>("VoucherType")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                    b.Property<int>("VoucherType")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 

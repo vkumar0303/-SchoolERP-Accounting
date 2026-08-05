@@ -215,17 +215,19 @@ public class VoucherSequenceTests : IAsyncLifetime
 
         var allocator = new VoucherNumberAllocator(_serviceProvider);
 
-        var tasks = Enumerable.Range(0, 5).Select(_ => 
+        var tasks = Enumerable.Range(0, 10).Select(_ => 
             allocator.AllocateNextNumberAsync(org.Id, fy.Id, VoucherType.Receipt)
         ).ToArray();
 
         var results = await Task.WhenAll(tasks);
 
-        Assert.Equal(5, results.Distinct().Count());
-        Assert.All(results, r => Assert.InRange(r, 101, 105));
+        Assert.Equal(10, results.Length);
+        Assert.Equal(10, results.Distinct().Count());
+        var sortedResults = results.OrderBy(x => x).ToList();
+        Assert.Equal(Enumerable.Range(101, 10).ToList(), sortedResults);
 
         var finalSeq = await _dbContext.VoucherNumberSequences.AsNoTracking().FirstAsync();
-        Assert.Equal(105, finalSeq.LastNumber);
+        Assert.Equal(110, finalSeq.LastNumber);
     }
 
     [Fact]
@@ -239,18 +241,52 @@ public class VoucherSequenceTests : IAsyncLifetime
 
         var allocator = new VoucherNumberAllocator(_serviceProvider);
 
-        var tasks = Enumerable.Range(0, 5).Select(_ => 
+        var tasks = Enumerable.Range(0, 10).Select(_ => 
             allocator.AllocateNextNumberAsync(org.Id, fy.Id, VoucherType.Receipt)
         ).ToArray();
 
         var results = await Task.WhenAll(tasks);
 
-        Assert.Equal(5, results.Distinct().Count());
-        Assert.All(results, r => Assert.InRange(r, 1, 5));
+        Assert.Equal(10, results.Length);
+        Assert.Equal(10, results.Distinct().Count());
+        var sortedResults = results.OrderBy(x => x).ToList();
+        Assert.Equal(Enumerable.Range(1, 10).ToList(), sortedResults);
 
         var seqs = await _dbContext.VoucherNumberSequences.AsNoTracking().ToListAsync();
         Assert.Single(seqs);
-        Assert.Equal(5, seqs[0].LastNumber);
+        Assert.Equal(10, seqs[0].LastNumber);
+    }
+
+    [Fact]
+    public async Task Concurrent_High_Contention()
+    {
+        var org = new Organization("Test Org");
+        var fy = org.AddFinancialYear("2026-27", new DateOnly(2026, 4, 1), new DateOnly(2027, 3, 31));
+        var seq = new VoucherNumberSequence(org.Id, fy.Id, VoucherType.Receipt);
+        
+        // Seed up to 200 using reflection to bypass internal constructor rules if needed
+        var lastNumberProp = typeof(VoucherNumberSequence).GetProperty("LastNumber");
+        lastNumberProp.SetValue(seq, 200);
+
+        _dbContext.Organizations.Add(org);
+        _dbContext.VoucherNumberSequences.Add(seq);
+        await _dbContext.SaveChangesAsync();
+
+        var allocator = new VoucherNumberAllocator(_serviceProvider);
+
+        var tasks = Enumerable.Range(0, 25).Select(_ => 
+            allocator.AllocateNextNumberAsync(org.Id, fy.Id, VoucherType.Receipt)
+        ).ToArray();
+
+        var results = await Task.WhenAll(tasks);
+
+        Assert.Equal(25, results.Length);
+        Assert.Equal(25, results.Distinct().Count());
+        var sortedResults = results.OrderBy(x => x).ToList();
+        Assert.Equal(Enumerable.Range(201, 25).ToList(), sortedResults);
+
+        var finalSeq = await _dbContext.VoucherNumberSequences.AsNoTracking().FirstAsync();
+        Assert.Equal(225, finalSeq.LastNumber);
     }
 
     [Fact]
