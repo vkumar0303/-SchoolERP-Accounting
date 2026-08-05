@@ -390,4 +390,29 @@ public class VoucherTests
         Assert.Contains(VoucherType.CreditNote, values);
         Assert.Contains(VoucherType.OpeningBalance, values);
     }
+
+    [Fact]
+    public void PostedVoucher_Mutations_ThrowDomainException()
+    {
+        var org = new Organization("TESTORG", "Test Organization");
+        var fy = org.AddFinancialYear("FY", new DateOnly(2023, 4, 1), new DateOnly(2024, 3, 31));
+        var period = fy.AddPeriod("April 2023", new DateOnly(2023, 4, 1), new DateOnly(2023, 4, 30));
+
+        var voucher = new Voucher(org, fy, period, "V001", VoucherType.Journal, new DateOnly(2023, 4, 15), "Test", "user1");
+        voucher.Submit("user1");
+        voucher.Approve("user2");
+
+        var method = typeof(Voucher).GetMethod("MarkPosted", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        method!.Invoke(voucher, new object[] { "user", DateTimeOffset.UtcNow });
+
+        Assert.Equal(VoucherStatus.Posted, voucher.Status);
+
+        Assert.Throws<DomainException>(() => voucher.UpdateNarration("New Narration"));
+        Assert.Throws<DomainException>(() => voucher.UpdateReferenceNumber("REF123"));
+        Assert.Throws<DomainException>(() => voucher.Submit("user1"));
+        Assert.Throws<DomainException>(() => voucher.Approve("user2"));
+        Assert.Throws<DomainException>(() => voucher.Reject("user3", "reason"));
+        Assert.Throws<DomainException>(() => voucher.ReturnToDraft("user4"));
+        Assert.Throws<DomainException>(() => voucher.Cancel("user5", "reason"));
+    }
 }

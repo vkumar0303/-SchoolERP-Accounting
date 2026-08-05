@@ -27,6 +27,7 @@ public class Voucher : Entity
     public DateTimeOffset? CancelledAt { get; private set; }
     public string? CancellationReason { get; private set; }
     public DateTimeOffset? PostedAt { get; private set; }
+    public string? PostedBy { get; private set; }
     public DateTimeOffset? ReversedAt { get; private set; }
 
     public Voucher(Organization organization, FinancialYear financialYear, AccountingPeriod accountingPeriod, 
@@ -174,6 +175,20 @@ public class Voucher : Entity
         CancelledBy = userId.Trim();
         CancelledAt = DateTimeOffset.UtcNow;
         CancellationReason = reason.Trim();
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    internal void MarkPosted(string userId, DateTimeOffset postedAt)
+    {
+        if (Status != VoucherStatus.Approved)
+            throw new DomainException($"Cannot post a voucher in status '{Status}'. Voucher must be Approved.");
+
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new DomainException("User ID cannot be blank.");
+
+        Status = VoucherStatus.Posted;
+        PostedBy = userId.Trim();
+        PostedAt = postedAt;
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 }

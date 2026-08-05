@@ -15,6 +15,7 @@ public class JournalEntry : Entity
     
     public DateTimeOffset? FinalizedAt { get; private set; }
     public DateTimeOffset? PostedAt { get; private set; }
+    public string? PostedBy { get; private set; }
     public DateTimeOffset? ReversedAt { get; private set; }
 
     private readonly List<JournalEntryLine> _lines = new();
@@ -125,6 +126,20 @@ public class JournalEntry : Entity
 
         Status = JournalEntryStatus.Finalized;
         FinalizedAt = DateTimeOffset.UtcNow;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    internal void MarkPosted(string userId, DateTimeOffset postedAt)
+    {
+        if (Status != JournalEntryStatus.Finalized)
+            throw new DomainException($"Cannot post a journal entry in status '{Status}'. Journal entry must be Finalized.");
+
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new DomainException("User ID cannot be blank.");
+
+        Status = JournalEntryStatus.Posted;
+        PostedBy = userId.Trim();
+        PostedAt = postedAt;
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 }

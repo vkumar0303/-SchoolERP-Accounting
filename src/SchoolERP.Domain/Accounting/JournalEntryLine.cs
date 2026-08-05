@@ -10,7 +10,7 @@ public class JournalEntryLine : Entity
     public decimal DebitAmount { get; private set; }
     public decimal CreditAmount { get; private set; }
 
-    // Required by EF Core
+    // Protected constructor for persistence frameworks
     protected JournalEntryLine() { Description = null!; }
 
     internal JournalEntryLine(Guid journalEntryId, Guid ledgerAccountId, string description, decimal debitAmount, decimal creditAmount)

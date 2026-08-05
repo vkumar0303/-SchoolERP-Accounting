@@ -89,7 +89,7 @@ The business transaction document.
 - **Draft** → **Submitted** → **Approved**
 - **Submitted** → **Rejected** → **Draft**
 - **Unposted Cancellation**: Unposted vouchers (Draft, Submitted, Approved, Rejected) can be transitioned to **Cancelled**.
-- **Posted/Reversed**: Posted transactions cannot be cancelled and require future **Reversal**. (Note: Posting and Reversal mechanisms are NOT yet implemented and will be controlled by the future Posting Engine).
+- **Posted/Reversed**: Posted transactions cannot be cancelled and require future **Reversal**. (Note: Reversal mechanisms are NOT yet implemented and will be controlled by the future Posting Engine).
 
 ### JournalEntry & JournalEntryLine
 The accounting effect of an Approved Voucher. One Voucher generates exactly One JournalEntry.
@@ -101,7 +101,7 @@ The accounting effect of an Approved Voucher. One Voucher generates exactly One 
 - Requires at least two lines, `TotalDebit == TotalCredit`, positive values.
 - Ledger lines must reference active accounts inside the organization that permit direct posting.
 - NormalBalance does not prohibit debit/credit.
-- Finalized is NOT Posted. (Note: Posting and Reversal mechanisms are NOT yet implemented and will be controlled by the future Posting Engine).
+- Finalized is NOT Posted. (Note: Reversal mechanisms are NOT yet implemented and will be controlled by the future Posting Engine).
 
 ### Source Traceability
 - `SourceReference`: `SourceSystem` (e.g., LegacySchoolERP), `SourceTable`, `SourceRecordKey`, `LegacyIdentifier`, `ImportBatchId`, `MappingRuleId`, `SourceTransactionDate`
