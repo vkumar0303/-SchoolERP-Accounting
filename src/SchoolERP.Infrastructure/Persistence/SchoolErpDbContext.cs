@@ -27,6 +27,7 @@ public class SchoolErpDbContext : DbContext, IAccountingDbContext
     public DbSet<Voucher> Vouchers { get; set; } = null!;
     public DbSet<JournalEntry> JournalEntries { get; set; } = null!;
     public DbSet<JournalEntryLine> JournalEntryLines { get; set; } = null!;
+    public DbSet<VoucherNumberSequence> VoucherNumberSequences { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -551,6 +551,47 @@ namespace SchoolERP.Infrastructure.Migrations
                     b.ToTable("Vouchers", (string)null);
                 });
 
+            modelBuilder.Entity("SchoolERP.Domain.Accounting.VoucherNumberSequence", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("FinancialYearId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("LastNumber")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("VoucherType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FinancialYearId");
+
+                    b.HasIndex("OrganizationId", "FinancialYearId", "VoucherType")
+                        .IsUnique();
+
+                    b.ToTable("VoucherNumberSequences");
+                });
+
             modelBuilder.Entity("SchoolERP.Domain.Accounting.AccountGroup", b =>
                 {
                     b.HasOne("SchoolERP.Domain.Accounting.Organization", null)
@@ -693,6 +734,21 @@ namespace SchoolERP.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("ReversedByVoucherId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("SchoolERP.Domain.Accounting.VoucherNumberSequence", b =>
+                {
+                    b.HasOne("SchoolERP.Domain.Accounting.FinancialYear", null)
+                        .WithMany()
+                        .HasForeignKey("FinancialYearId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SchoolERP.Domain.Accounting.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SchoolERP.Domain.Accounting.FinancialYear", b =>
