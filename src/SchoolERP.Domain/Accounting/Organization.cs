@@ -93,6 +93,9 @@ public class Organization : Entity
         if (parentGroup.OrganizationId != Id)
             throw new DomainException("Parent account group belongs to a different organization.");
 
+        if (!parentGroup.IsActive)
+            throw new DomainException("Cannot create a child group under an inactive parent group.");
+
         var trimmedCode = code?.Trim() ?? string.Empty;
         if (_accountGroups.Any(ag => ag.Code.Equals(trimmedCode, StringComparison.OrdinalIgnoreCase)))
             throw new DomainException($"Account group code '{trimmedCode}' already exists in this organization.");
@@ -110,6 +113,9 @@ public class Organization : Entity
 
         if (accountGroup.OrganizationId != Id)
             throw new DomainException("Account group belongs to a different organization.");
+
+        if (!accountGroup.IsActive)
+            throw new DomainException("Cannot create a ledger account under an inactive account group.");
 
         var trimmedCode = accountCode?.Trim() ?? string.Empty;
         if (_ledgerAccounts.Any(la => la.AccountCode.Equals(trimmedCode, StringComparison.OrdinalIgnoreCase)))

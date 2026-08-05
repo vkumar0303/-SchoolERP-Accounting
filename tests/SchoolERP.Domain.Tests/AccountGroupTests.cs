@@ -105,4 +105,20 @@ public class AccountGroupTests
         Assert.Single(org1.AccountGroups);
         Assert.Single(org2.AccountGroups);
     }
+
+    [Fact]
+    public void AddChildAccountGroup_InactiveParent_ThrowsDomainException()
+    {
+        var org = GetOrg();
+        var parent = org.AddRootAccountGroup("1000", "Assets", null, AccountType.Asset);
+        var child1 = org.AddChildAccountGroup(parent, "1100", "Current Assets", null);
+        
+        parent.Deactivate();
+        
+        // Assert attempting to add another child throws
+        Assert.Throws<DomainException>(() => org.AddChildAccountGroup(parent, "1200", "Student Receivables", null));
+        
+        // Assert existing child remains active
+        Assert.True(child1.IsActive);
+    }
 }

@@ -107,4 +107,20 @@ public class LedgerAccountTests
         ledger.Activate();
         Assert.True(ledger.IsActive);
     }
+
+    [Fact]
+    public void AddLedgerAccount_InactiveGroup_ThrowsDomainException()
+    {
+        var org = GetOrg();
+        var group = org.AddRootAccountGroup("1000", "Assets", null, AccountType.Asset);
+        var ledger1 = org.AddLedgerAccount(group, "1001", "Account 1", null, false, true);
+        
+        group.Deactivate();
+        
+        // Assert attempting to add another ledger throws
+        Assert.Throws<DomainException>(() => org.AddLedgerAccount(group, "1002", "Account 2", null, false, true));
+        
+        // Assert existing ledger remains active
+        Assert.True(ledger1.IsActive);
+    }
 }
