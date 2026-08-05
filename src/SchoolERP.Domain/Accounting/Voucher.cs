@@ -34,6 +34,13 @@ public class Voucher : Entity
     public Guid? ReversedByVoucherId { get; private set; }
     public string? ReversalReason { get; private set; }
 
+    protected Voucher() 
+    { 
+        VoucherNumber = null!; 
+        Narration = null!; 
+        CreatedBy = null!; 
+    }
+
     public Voucher(Organization organization, FinancialYear financialYear, AccountingPeriod accountingPeriod, 
         string voucherNumber, VoucherType voucherType, DateOnly voucherDate, string narration, 
         string createdBy, Branch? branch = null, string? referenceNumber = null, Guid? reversalOfVoucherId = null)
