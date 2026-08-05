@@ -43,9 +43,11 @@ Transitions are strictly linear: `DRAFT -> SUBMITTED -> APPROVED -> POSTED`.
 
 ## 7. Reversal Rules
 - Posted vouchers **must not be silently edited or deleted**.
-- To correct an error, a **Reversal Voucher** is created.
+- To correct an error, a **Reversal Voucher** is created via the Reversal Engine.
 - Original Journal → Reversal Journal (generates inverse debits and credits).
-- The audit trail must preserve both the original error and the reversal.
+- The Reversal Engine explicitly bypasses `IsActive` and `AllowDirectPosting` checks to allow exact historical ledger mapping, provided the historical ledger was used in the original journal.
+- Reversal chains (reversing a reversal) are strictly prohibited.
+- The audit trail must preserve both the original error and the reversal, cross-linked via reversal properties.
 
 ## 8. Historical Migration & Opening Balances
 - Must use an explicit `OPENING BALANCE` voucher type for cut-over data.

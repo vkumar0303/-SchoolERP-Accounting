@@ -17,6 +17,9 @@ public class JournalEntry : Entity
     public DateTimeOffset? PostedAt { get; private set; }
     public string? PostedBy { get; private set; }
     public DateTimeOffset? ReversedAt { get; private set; }
+    public string? ReversedBy { get; private set; }
+    public Guid? ReversalOfJournalEntryId { get; private set; }
+    public Guid? ReversedByJournalEntryId { get; private set; }
 
     private readonly List<JournalEntryLine> _lines = new();
     public IReadOnlyCollection<JournalEntryLine> Lines => _lines.AsReadOnly();
@@ -52,6 +55,13 @@ public class JournalEntry : Entity
         return new JournalEntry(voucher, description);
     }
 
+    public static JournalEntry CreateReversal(Voucher reversalVoucher, JournalEntry originalJournal, string description)
+    {
+        var reversal = new JournalEntry(reversalVoucher, description);
+        reversal.ReversalOfJournalEntryId = originalJournal.Id;
+        return reversal;
+    }
+
     public void AddDebitLine(LedgerAccount ledgerAccount, decimal amount, string description)
     {
         ValidateLineAddition(ledgerAccount);
@@ -66,6 +76,21 @@ public class JournalEntry : Entity
         ValidateLineAddition(ledgerAccount);
         
         var line = new JournalEntryLine(Id, ledgerAccount.Id, description, 0m, amount);
+        _lines.Add(line);
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    internal void AddReversalLine(LedgerAccount ledgerAccount, decimal debitAmount, decimal creditAmount, string description)
+    {
+        if (Status != JournalEntryStatus.Draft)
+            throw new DomainException($"Cannot add lines to a journal entry in status '{Status}'.");
+
+        if (ledgerAccount.OrganizationId != OrganizationId)
+            throw new DomainException("LedgerAccount must belong to the same Organization as the JournalEntry.");
+
+        // Deliberately skipping IsActive and AllowDirectPosting checks for reversal
+
+        var line = new JournalEntryLine(Id, ledgerAccount.Id, description, debitAmount, creditAmount);
         _lines.Add(line);
         UpdatedAt = DateTimeOffset.UtcNow;
     }
@@ -140,6 +165,21 @@ public class JournalEntry : Entity
         Status = JournalEntryStatus.Posted;
         PostedBy = userId.Trim();
         PostedAt = postedAt;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    internal void MarkReversed(Guid reversedByJournalEntryId, string reversedBy, DateTimeOffset reversedAt)
+    {
+        if (Status != JournalEntryStatus.Posted)
+            throw new DomainException($"Cannot reverse a journal entry in status '{Status}'. Journal entry must be Posted.");
+
+        if (string.IsNullOrWhiteSpace(reversedBy))
+            throw new DomainException("ReversedBy user ID cannot be blank.");
+
+        Status = JournalEntryStatus.Reversed;
+        ReversedByJournalEntryId = reversedByJournalEntryId;
+        ReversedBy = reversedBy.Trim();
+        ReversedAt = reversedAt;
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 }

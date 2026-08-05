@@ -29,10 +29,14 @@ public class Voucher : Entity
     public DateTimeOffset? PostedAt { get; private set; }
     public string? PostedBy { get; private set; }
     public DateTimeOffset? ReversedAt { get; private set; }
+    public string? ReversedBy { get; private set; }
+    public Guid? ReversalOfVoucherId { get; private set; }
+    public Guid? ReversedByVoucherId { get; private set; }
+    public string? ReversalReason { get; private set; }
 
     public Voucher(Organization organization, FinancialYear financialYear, AccountingPeriod accountingPeriod, 
         string voucherNumber, VoucherType voucherType, DateOnly voucherDate, string narration, 
-        string createdBy, Branch? branch = null, string? referenceNumber = null)
+        string createdBy, Branch? branch = null, string? referenceNumber = null, Guid? reversalOfVoucherId = null)
     {
         if (organization == null) throw new ArgumentNullException(nameof(organization));
         if (financialYear == null) throw new ArgumentNullException(nameof(financialYear));
@@ -78,7 +82,45 @@ public class Voucher : Entity
         Narration = narration.Trim();
         CreatedBy = createdBy.Trim();
         ReferenceNumber = referenceNumber?.Trim();
+        ReversalOfVoucherId = reversalOfVoucherId;
         Status = VoucherStatus.Draft;
+    }
+
+    private Voucher(Guid organizationId, Guid financialYearId, Guid accountingPeriodId, Guid? branchId,
+        string voucherNumber, VoucherType voucherType, DateOnly voucherDate, string narration, 
+        string createdBy, string? referenceNumber, Guid reversalOfVoucherId)
+    {
+        OrganizationId = organizationId;
+        FinancialYearId = financialYearId;
+        AccountingPeriodId = accountingPeriodId;
+        BranchId = branchId;
+        VoucherNumber = voucherNumber.Trim();
+        VoucherType = voucherType;
+        VoucherDate = voucherDate;
+        Narration = narration.Trim();
+        CreatedBy = createdBy.Trim();
+        ReferenceNumber = referenceNumber?.Trim();
+        ReversalOfVoucherId = reversalOfVoucherId;
+        Status = VoucherStatus.Draft;
+    }
+
+    public static Voucher CreateReversal(Voucher originalVoucher, FinancialYear targetFinancialYear, AccountingPeriod targetAccountingPeriod, string reversalVoucherNumber, DateOnly reversalDate, string narration, string createdBy)
+    {
+        var reversal = new Voucher(
+            originalVoucher.OrganizationId,
+            targetFinancialYear.Id,
+            targetAccountingPeriod.Id,
+            originalVoucher.BranchId,
+            reversalVoucherNumber,
+            VoucherType.Journal,
+            reversalDate,
+            narration,
+            createdBy,
+            originalVoucher.ReferenceNumber,
+            originalVoucher.Id
+        );
+        
+        return reversal;
     }
 
     public void UpdateNarration(string narration)
@@ -189,6 +231,25 @@ public class Voucher : Entity
         Status = VoucherStatus.Posted;
         PostedBy = userId.Trim();
         PostedAt = postedAt;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    internal void MarkReversed(Guid reversedByVoucherId, string reversedBy, DateTimeOffset reversedAt, string reason)
+    {
+        if (Status != VoucherStatus.Posted)
+            throw new DomainException($"Cannot reverse a voucher in status '{Status}'. Voucher must be Posted.");
+
+        if (string.IsNullOrWhiteSpace(reversedBy))
+            throw new DomainException("ReversedBy user ID cannot be blank.");
+
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new DomainException("ReversalReason cannot be blank.");
+
+        Status = VoucherStatus.Reversed;
+        ReversedByVoucherId = reversedByVoucherId;
+        ReversedBy = reversedBy.Trim();
+        ReversedAt = reversedAt;
+        ReversalReason = reason.Trim();
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 }

@@ -83,25 +83,25 @@ The business transaction document.
 - `VoucherDate`, `FinancialYearId`, `AccountingPeriodId`, `BranchId`
 - `Narration`, `ReferenceNumber`
 - `Status` (DRAFT, SUBMITTED, APPROVED, POSTED, REVERSED, CANCELLED, REJECTED)
-- `CreatedBy`, `CreatedAt`, `SubmittedBy`, `SubmittedAt`, `ApprovedBy`, `ApprovedAt`, `RejectedBy`, `RejectedAt`, `RejectionReason`, `CancelledBy`, `CancelledAt`, `CancellationReason`, `PostedAt`, `ReversedAt`
+- `CreatedBy`, `CreatedAt`, `SubmittedBy`, `SubmittedAt`, `ApprovedBy`, `ApprovedAt`, `RejectedBy`, `RejectedAt`, `RejectionReason`, `CancelledBy`, `CancelledAt`, `CancellationReason`, `PostedAt`, `ReversedAt`, `ReversedBy`, `ReversalOfVoucherId`, `ReversedByVoucherId`, `ReversalReason`
 
 *Lifecycle*:
 - **Draft** → **Submitted** → **Approved**
 - **Submitted** → **Rejected** → **Draft**
 - **Unposted Cancellation**: Unposted vouchers (Draft, Submitted, Approved, Rejected) can be transitioned to **Cancelled**.
-- **Posted/Reversed**: Posted transactions cannot be cancelled and require future **Reversal**. (Note: Reversal mechanisms are NOT yet implemented and will be controlled by the future Posting Engine).
+- **Posted/Reversed**: Posted transactions cannot be cancelled and require future **Reversal**. Reversals generate a new Voucher of type Journal containing opposite accounting entries and linked via `ReversalOfVoucherId` and `ReversedByVoucherId`. Reversal chains are not permitted.
 
 ### JournalEntry & JournalEntryLine
 The accounting effect of an Approved Voucher. One Voucher generates exactly One JournalEntry.
-- `JournalEntry`: `JournalEntryId`, `OrganizationId`, `VoucherId`, `FinancialYearId`, `AccountingPeriodId`, `JournalDate`, `Status` (DRAFT, FINALIZED, POSTED, REVERSED), `Description`, `FinalizedAt`, `PostedAt`, `ReversedAt`.
+- `JournalEntry`: `JournalEntryId`, `OrganizationId`, `VoucherId`, `FinancialYearId`, `AccountingPeriodId`, `JournalDate`, `Status` (DRAFT, FINALIZED, POSTED, REVERSED), `Description`, `FinalizedAt`, `PostedAt`, `ReversedAt`, `ReversedBy`, `ReversalOfJournalEntryId`, `ReversedByJournalEntryId`.
 - `JournalEntryLine`: `JournalEntryLineId`, `JournalEntryId`, `LedgerAccountId`, `Description`, `DebitAmount`, `CreditAmount`
 
 *Lifecycle*:
 - **Draft** → **Finalized**
 - Requires at least two lines, `TotalDebit == TotalCredit`, positive values.
-- Ledger lines must reference active accounts inside the organization that permit direct posting.
+- Ledger lines must reference active accounts inside the organization that permit direct posting. Reversal lines bypass IsActive/AllowDirectPosting checks to allow true reversal of historical accounts.
 - NormalBalance does not prohibit debit/credit.
-- Finalized is NOT Posted. (Note: Reversal mechanisms are NOT yet implemented and will be controlled by the future Posting Engine).
+- Finalized is NOT Posted. Posting is executed via `AccountingPostingService` which marks it POSTED. Reversals mark it REVERSED.
 
 ### Source Traceability
 - `SourceReference`: `SourceSystem` (e.g., LegacySchoolERP), `SourceTable`, `SourceRecordKey`, `LegacyIdentifier`, `ImportBatchId`, `MappingRuleId`, `SourceTransactionDate`

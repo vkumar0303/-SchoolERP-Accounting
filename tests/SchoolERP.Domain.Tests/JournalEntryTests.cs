@@ -456,4 +456,36 @@ public class JournalEntryTests
         Assert.Throws<DomainException>(() => { journal.RemoveLine(journal.Lines.First().Id); });
         Assert.Throws<DomainException>(() => { journal.Finalize(fy, period); });
     }
+
+    [Fact]
+    public void ReversedJournalEntry_Mutations_ThrowDomainException()
+    {
+        var org = GetValidOrganization();
+        var fy = GetValidFinancialYear(org);
+        var period = GetValidAccountingPeriod(fy);
+        var voucher = GetApprovedVoucher(org, fy, period);
+        var journal = JournalEntry.CreateFromVoucher(voucher, "Test Journal");
+
+        var group = org.AddRootAccountGroup("G99", "Group 99", null, AccountType.Expense);
+        var account1 = org.AddLedgerAccount(group, "A99_1", "Account 1", null, false, true);
+        var account2 = org.AddLedgerAccount(group, "A99_2", "Account 2", null, false, true);
+
+        journal.AddDebitLine(account1, 100m, "Debit");
+        journal.AddCreditLine(account2, 100m, "Credit");
+
+        journal.Finalize(fy, period);
+        
+        var methodPost = typeof(JournalEntry).GetMethod("MarkPosted", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        methodPost!.Invoke(journal, new object[] { "user", DateTimeOffset.UtcNow });
+
+        var methodRev = typeof(JournalEntry).GetMethod("MarkReversed", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        methodRev!.Invoke(journal, new object[] { Guid.NewGuid(), "user", DateTimeOffset.UtcNow });
+
+        Assert.Equal(JournalEntryStatus.Reversed, journal.Status);
+
+        Assert.Throws<DomainException>(() => { journal.AddDebitLine(account1, 50m, "D"); });
+        Assert.Throws<DomainException>(() => { journal.AddCreditLine(account2, 50m, "C"); });
+        Assert.Throws<DomainException>(() => { journal.RemoveLine(journal.Lines.First().Id); });
+        Assert.Throws<DomainException>(() => { journal.Finalize(fy, period); });
+    }
 }
