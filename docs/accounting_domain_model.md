@@ -92,9 +92,16 @@ The business transaction document.
 - **Posted/Reversed**: Posted transactions cannot be cancelled and require future **Reversal**. (Note: Posting and Reversal mechanisms are NOT yet implemented and will be controlled by the future Posting Engine).
 
 ### JournalEntry & JournalEntryLine
-The accounting effect of a posted Voucher. One Voucher generates exactly One JournalEntry.
-- `JournalEntry`: `JournalEntryId`, `VoucherId`, `PostingDate`
-- `JournalEntryLine`: `JournalEntryLineId`, `JournalEntryId`, `LedgerAccountId`, `DebitAmount`, `CreditAmount`, `Description`, `CostCenterId`, `PartyReferenceId`
+The accounting effect of an Approved Voucher. One Voucher generates exactly One JournalEntry.
+- `JournalEntry`: `JournalEntryId`, `OrganizationId`, `VoucherId`, `FinancialYearId`, `AccountingPeriodId`, `JournalDate`, `Status` (DRAFT, FINALIZED, POSTED, REVERSED), `Description`, `FinalizedAt`, `PostedAt`, `ReversedAt`.
+- `JournalEntryLine`: `JournalEntryLineId`, `JournalEntryId`, `LedgerAccountId`, `Description`, `DebitAmount`, `CreditAmount`
+
+*Lifecycle*:
+- **Draft** → **Finalized**
+- Requires at least two lines, `TotalDebit == TotalCredit`, positive values.
+- Ledger lines must reference active accounts inside the organization that permit direct posting.
+- NormalBalance does not prohibit debit/credit.
+- Finalized is NOT Posted. (Note: Posting and Reversal mechanisms are NOT yet implemented and will be controlled by the future Posting Engine).
 
 ### Source Traceability
 - `SourceReference`: `SourceSystem` (e.g., LegacySchoolERP), `SourceTable`, `SourceRecordKey`, `LegacyIdentifier`, `ImportBatchId`, `MappingRuleId`, `SourceTransactionDate`
