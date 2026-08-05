@@ -1,86 +1,134 @@
 # Chart of Accounts Proposal
 
-This is an initial proposed Chart of Accounts appropriate for a school. 
-**Note:** Do not treat these mappings as final. They are PROPOSED.
+This document outlines the Default School Chart of Accounts implemented for the School ERP Accounting Module.
 
-| Account Code | Account Name | Account Type | Parent Group | Normal Balance | Direct Posting Allowed | Purpose | Legacy Mapping Candidates |
-|---|---|---|---|---|---|---|---|
-| **1000** | **ASSETS** | **ASSET** | **Root** | **DEBIT** | **No** | | |
-| 1100 | Cash & Cash Equivalents | ASSET | ASSETS | DEBIT | No | | |
-| 1110 | Cash in Hand | ASSET | Cash & Cash Equivalents | DEBIT | Yes | Cash on hand | |
-| 1200 | Bank Accounts | ASSET | ASSETS | DEBIT | Yes | Bank balances | |
-| 1250 | Payment Clearing Accounts| ASSET | ASSETS | DEBIT | Yes | Paytm, Razorpay Clearing | |
-| 1300 | Student Receivables | ASSET | ASSETS | DEBIT | No | | |
-| 1310 | Academic Fee Receivable | ASSET | Student Receivables | DEBIT | Yes | Fees owed for academics| |
-| 1320 | Transport Fee Receivable | ASSET | Student Receivables | DEBIT | Yes | Fees owed for transport| |
-| 1330 | Hostel Fee Receivable | ASSET | Student Receivables | DEBIT | Yes | Fees owed for hostel | |
-| 1390 | Other Student Receivable | ASSET | Student Receivables | DEBIT | Yes | Other student dues | |
-| 1400 | Employee Advances | ASSET | ASSETS | DEBIT | Yes | Salary advances | |
-| 1500 | Vendor Advances | ASSET | ASSETS | DEBIT | Yes | Advances paid to vendors | |
-| 1600 | Deposits Paid | ASSET | ASSETS | DEBIT | Yes | Security deposits paid out | |
-| 1700 | Prepaid Expenses | ASSET | ASSETS | DEBIT | Yes | Prepaid rent/insurance | |
-| **1800** | **Fixed Assets** | **ASSET** | **ASSETS** | **DEBIT** | **No** | | |
-| 1810 | Building | ASSET | Fixed Assets | DEBIT | Yes | | |
-| 1820 | Furniture | ASSET | Fixed Assets | DEBIT | Yes | | |
-| 1830 | Computers | ASSET | Fixed Assets | DEBIT | Yes | | |
-| 1840 | Vehicles | ASSET | Fixed Assets | DEBIT | Yes | | |
-| 1850 | Laboratory Equipment | ASSET | Fixed Assets | DEBIT | Yes | | |
-| 1899 | Accumulated Depreciation | ASSET | Fixed Assets | CREDIT | Yes | Contra asset | |
-| | | | | | | | |
-| **2000** | **LIABILITIES** | **LIABILITY** | **Root** | **CREDIT** | **No** | | |
-| 2100 | Vendor Payables | LIABILITY | LIABILITIES | CREDIT | Yes | Amounts owed to vendors | |
-| 2200 | Salary Payable | LIABILITY | LIABILITIES | CREDIT | Yes | Accrued salary | |
-| 2300 | Statutory Payables | LIABILITY | LIABILITIES | CREDIT | No | | |
-| 2310 | TDS Payable | LIABILITY | Statutory Payables | CREDIT | Yes | | |
-| 2320 | GST Payable | LIABILITY | Statutory Payables | CREDIT | Yes | | |
-| 2400 | Student Refund Payable | LIABILITY | LIABILITIES | CREDIT | Yes | | |
-| 2500 | Security Deposit Liability| LIABILITY | LIABILITIES | CREDIT | Yes | Refundable student deposits| |
-| 2600 | Loans | LIABILITY | LIABILITIES | CREDIT | Yes | Bank/Director loans | |
-| 2900 | Other Current Liabilities | LIABILITY | LIABILITIES | CREDIT | Yes | | |
-| | | | | | | | |
-| **3000** | **EQUITY / FUND** | **EQUITY** | **Root** | **CREDIT** | **No** | | |
-| 3100 | Opening Balance Equity | EQUITY | EQUITY / FUND | CREDIT | Yes | Used for migrations | |
-| 3200 | General Fund | EQUITY | EQUITY / FUND | CREDIT | Yes | | |
-| 3300 | Accumulated Surplus | EQUITY | EQUITY / FUND | CREDIT | Yes | | |
-| 3400 | Current Year Surplus | EQUITY | EQUITY / FUND | CREDIT | No | Auto-calculated P&L | |
-| 3500 | Restricted Funds | EQUITY | EQUITY / FUND | CREDIT | Yes | E.g., Building Fund | |
-| | | | | | | | |
-| **4000** | **INCOME** | **INCOME** | **Root** | **CREDIT** | **No** | | |
-| 4100 | Tuition Fee Income | INCOME | INCOME | CREDIT | Yes | | `FeeCaption: Tution Fee` |
-| 4110 | Admission Fee Income | INCOME | INCOME | CREDIT | Yes | | |
-| 4120 | Registration Fee Income | INCOME | INCOME | CREDIT | Yes | | |
-| 4130 | Annual Fee Income | INCOME | INCOME | CREDIT | Yes | | `FeeCaption: Annual Fee` |
-| 4140 | Examination Fee Income | INCOME | INCOME | CREDIT | Yes | | `FeeCaption: Exam Fee` |
-| 4150 | Computer Fee Income | INCOME | INCOME | CREDIT | Yes | | `FeeCaption: Computer Fee`|
-| 4160 | Transport Fee Income | INCOME | INCOME | CREDIT | Yes | | `FeeCaption: Transport` |
-| 4170 | Late Fee / Fine Income | INCOME | INCOME | CREDIT | Yes | | `FeeCaption: FINE` |
-| 4180 | TC Fee Income | INCOME | INCOME | CREDIT | Yes | | |
-| 4190 | ID Card Fee Income | INCOME | INCOME | CREDIT | Yes | | |
-| 4200 | Other Student Fee Income| INCOME | INCOME | CREDIT | Yes | | |
-| 4300 | Donations / Grants | INCOME | INCOME | CREDIT | Yes | | |
-| 4400 | Interest Income | INCOME | INCOME | CREDIT | Yes | | |
-| 4900 | Miscellaneous Income | INCOME | INCOME | CREDIT | Yes | | |
-| | | | | | | | |
-| **5000** | **EXPENSES** | **EXPENSE** | **Root** | **DEBIT** | **No** | | |
-| 5100 | Salary Expense | EXPENSE | EXPENSES | DEBIT | Yes | | `Pay_Head: SALARY` |
-| 5200 | Electricity Expense | EXPENSE | EXPENSES | DEBIT | Yes | | `Pay_Head: ELECTRIC`, `ELECTRIC BILL` |
-| 5210 | Rent Expense | EXPENSE | EXPENSES | DEBIT | Yes | | |
-| 5220 | Repairs & Maintenance | EXPENSE | EXPENSES | DEBIT | Yes | | `Pay_Head: MAINTAINENCE` |
-| 5230 | Printing & Stationery | EXPENSE | EXPENSES | DEBIT | Yes | | `Pay_Head: PRINTING`, `STATIONARY` |
-| 5240 | Internet / Telephone | EXPENSE | EXPENSES | DEBIT | Yes | | |
-| 5250 | Transport Expense | EXPENSE | EXPENSES | DEBIT | Yes | | |
-| 5300 | Audit Fee | EXPENSE | EXPENSES | DEBIT | Yes | | `Pay_Head: AUDIT EXP` |
-| 5310 | Legal / Professional Fee| EXPENSE | EXPENSES | DEBIT | Yes | | |
-| 5400 | Examination Expense | EXPENSE | EXPENSES | DEBIT | Yes | | |
-| 5410 | Annual Function Expense | EXPENSE | EXPENSES | DEBIT | Yes | | |
-| 5420 | Laboratory Expense | EXPENSE | EXPENSES | DEBIT | Yes | | `Pay_Head: SCIENCE LAB` |
-| 5500 | Software Expense | EXPENSE | EXPENSES | DEBIT | Yes | | |
-| 5510 | Security Expense | EXPENSE | EXPENSES | DEBIT | Yes | | |
-| 5520 | Housekeeping | EXPENSE | EXPENSES | DEBIT | Yes | | |
-| 5600 | Travel Expense | EXPENSE | EXPENSES | DEBIT | Yes | | |
-| 5610 | Refreshment Expense | EXPENSE | EXPENSES | DEBIT | Yes | | |
-| 5620 | Medical Expense | EXPENSE | EXPENSES | DEBIT | Yes | | |
-| 5700 | Advertisement Expense | EXPENSE | EXPENSES | DEBIT | Yes | | |
-| 5800 | Bank Charges | EXPENSE | EXPENSES | DEBIT | Yes | | |
-| 5900 | Depreciation Expense | EXPENSE | EXPENSES | DEBIT | Yes | | |
-| 5999 | Miscellaneous Expense | EXPENSE | EXPENSES | DEBIT | Yes | | |
+## DEFAULT SYSTEM ACCOUNTS
+
+These accounts are deterministically generated by the `DefaultSchoolChartOfAccounts` factory for every new organization. They represent the normalized core structure. Legacy values (e.g. `SALARY`, `ELECTRIC`) will map into these accounts.
+
+| Account Code | Account Name | Account Type | Parent Group | Normal Balance | Direct Posting |
+|---|---|---|---|---|---|
+| **1000** | **Assets** | **Asset** | **(Root)** | **Debit** | **No** |
+| 1100 | Cash & Cash Equivalents | Asset | 1000 Assets | Debit | No |
+| 1110 | Cash in Hand | Asset | 1100 Cash & Cash Equiv. | Debit | Yes |
+| 1200 | Bank Accounts | Asset | 1000 Assets | Debit | No |
+| 1250 | Payment Clearing Accounts | Asset | 1000 Assets | Debit | No |
+| 1300 | Student Receivables | Asset | 1000 Assets | Debit | No |
+| 1310 | Academic Fee Receivable | Asset | 1300 Student Rec. | Debit | No (Control) |
+| 1320 | Transport Fee Receivable | Asset | 1300 Student Rec. | Debit | No (Control) |
+| 1330 | Hostel Fee Receivable | Asset | 1300 Student Rec. | Debit | No (Control) |
+| 1390 | Other Student Receivable | Asset | 1300 Student Rec. | Debit | No (Control) |
+| 1400 | Employee Advances | Asset | 1000 Assets | Debit | No |
+| 1410 | Employee Advances | Asset | 1400 Employee Adv. | Debit | No (Control) |
+| 1500 | Vendor Advances | Asset | 1000 Assets | Debit | No |
+| 1510 | Vendor Advances | Asset | 1500 Vendor Advances | Debit | No (Control) |
+| 1600 | Deposits Paid | Asset | 1000 Assets | Debit | No |
+| 1610 | Security Deposits Paid | Asset | 1600 Deposits Paid | Debit | Yes |
+| 1700 | Prepaid Expenses | Asset | 1000 Assets | Debit | No |
+| 1710 | Prepaid Expenses | Asset | 1700 Prepaid Expenses| Debit | Yes |
+| 1800 | Fixed Assets | Asset | 1000 Assets | Debit | No |
+| 1810 | Building | Asset | 1800 Fixed Assets | Debit | Yes |
+| 1820 | Furniture & Fixtures | Asset | 1800 Fixed Assets | Debit | Yes |
+| 1830 | Computers & IT Equipment| Asset | 1800 Fixed Assets | Debit | Yes |
+| 1840 | Vehicles | Asset | 1800 Fixed Assets | Debit | Yes |
+| 1850 | Laboratory Equipment | Asset | 1800 Fixed Assets | Debit | Yes |
+| | | | | | |
+| **2000** | **Liabilities** | **Liability** | **(Root)** | **Credit** | **No** |
+| 2100 | Vendor Payables | Liability | 2000 Liabilities | Credit | No |
+| 2110 | Vendor Payables | Liability | 2100 Vendor Payables | Credit | No (Control) |
+| 2200 | Employee & Payroll Payables | Liability | 2000 Liabilities | Credit | No |
+| 2210 | Salary Payable | Liability | 2200 Emp. Payables | Credit | No (Control) |
+| 2300 | Statutory Payables | Liability | 2000 Liabilities | Credit | No |
+| 2310 | TDS Payable | Liability | 2300 Stat. Payables | Credit | Yes |
+| 2320 | GST Payable | Liability | 2300 Stat. Payables | Credit | Yes |
+| 2400 | Student Refund Payables | Liability | 2000 Liabilities | Credit | No |
+| 2410 | Student Refund Payable | Liability | 2400 Refund Payables | Credit | No (Control) |
+| 2500 | Student Security Deposits | Liability | 2000 Liabilities | Credit | No |
+| 2510 | Student Security Deposit Liability | Liability | 2500 Sec. Deposits | Credit | No (Control) |
+| 2600 | Loans | Liability | 2000 Liabilities | Credit | No |
+| 2700 | Other Current Liabilities | Liability | 2000 Liabilities | Credit | No |
+| 2710 | Other Current Liabilities | Liability | 2700 Other Curr. Liab.| Credit | Yes |
+| | | | | | |
+| **3000** | **Equity / Funds** | **Equity** | **(Root)** | **Credit** | **No** |
+| 3100 | General Fund | Equity | 3000 Equity / Funds | Credit | Yes |
+| 3200 | Accumulated Surplus / Deficit | Equity | 3000 Equity / Funds | Credit | Yes |
+| 3300 | Current Year Surplus / Deficit | Equity | 3000 Equity / Funds | Credit | Yes |
+| | | | | | |
+| **4000** | **Income** | **Income** | **(Root)** | **Credit** | **No** |
+| 4100 | Student Fee Income | Income | 4000 Income | Credit | No |
+| 4110 | Tuition Fee Income | Income | 4100 Student Fee Inc.| Credit | Yes |
+| 4120 | Admission Fee Income | Income | 4100 Student Fee Inc.| Credit | Yes |
+| 4130 | Registration Fee Income | Income | 4100 Student Fee Inc.| Credit | Yes |
+| 4140 | Annual Fee Income | Income | 4100 Student Fee Inc.| Credit | Yes |
+| 4150 | Examination Fee Income | Income | 4100 Student Fee Inc.| Credit | Yes |
+| 4160 | Computer Fee Income | Income | 4100 Student Fee Inc.| Credit | Yes |
+| 4170 | Transport Fee Income | Income | 4100 Student Fee Inc.| Credit | Yes |
+| 4180 | Late Fee / Fine Income | Income | 4100 Student Fee Inc.| Credit | Yes |
+| 4190 | Other Student Fee Income| Income | 4100 Student Fee Inc.| Credit | Yes |
+| 4200 | Other Operating Income | Income | 4000 Income | Credit | No |
+| 4210 | TC Fee Income | Income | 4200 Other Op. Income | Credit | Yes |
+| 4220 | ID Card Fee Income | Income | 4200 Other Op. Income | Credit | Yes |
+| 4290 | Miscellaneous Operating Income | Income | 4200 Other Op. Income | Credit | Yes |
+| 4300 | Donations & Grants | Income | 4000 Income | Credit | No |
+| 4310 | Donations | Income | 4300 Donat. & Grants | Credit | Yes |
+| 4320 | Grants | Income | 4300 Donat. & Grants | Credit | Yes |
+| 4400 | Finance & Other Income | Income | 4000 Income | Credit | No |
+| 4410 | Interest Income | Income | 4400 Finance & Other | Credit | Yes |
+| 4490 | Other Income | Income | 4400 Finance & Other | Credit | Yes |
+| | | | | | |
+| **5000** | **Expenses** | **Expense** | **(Root)** | **Debit** | **No** |
+| 5100 | Employee Costs | Expense | 5000 Expenses | Debit | No |
+| 5110 | Salary Expense | Expense | 5100 Employee Costs | Debit | Yes |
+| 5200 | Utilities | Expense | 5000 Expenses | Debit | No |
+| 5210 | Electricity Expense | Expense | 5200 Utilities | Debit | Yes |
+| 5220 | Internet & Telephone Expense | Expense | 5200 Utilities | Debit | Yes |
+| 5300 | Occupancy Expenses | Expense | 5000 Expenses | Debit | No |
+| 5310 | Rent Expense | Expense | 5300 Occupancy Exp. | Debit | Yes |
+| 5400 | Repairs & Maintenance | Expense | 5000 Expenses | Debit | No |
+| 5410 | Repairs & Maintenance Expense | Expense | 5400 Repairs & Maint. | Debit | Yes |
+| 5500 | Administrative Expenses | Expense | 5000 Expenses | Debit | No |
+| 5510 | Printing & Stationery Expense | Expense | 5500 Admin. Expenses | Debit | Yes |
+| 5520 | Audit Fee Expense | Expense | 5500 Admin. Expenses | Debit | Yes |
+| 5530 | Legal & Professional Fee Expense | Expense | 5500 Admin. Expenses | Debit | Yes |
+| 5540 | Software Expense | Expense | 5500 Admin. Expenses | Debit | Yes |
+| 5550 | Advertisement Expense | Expense | 5500 Admin. Expenses | Debit | Yes |
+| 5560 | Bank Charges | Expense | 5500 Admin. Expenses | Debit | Yes |
+| 5600 | Academic Expenses | Expense | 5000 Expenses | Debit | No |
+| 5610 | Examination Expense | Expense | 5600 Academic Exp. | Debit | Yes |
+| 5620 | Laboratory Expense | Expense | 5600 Academic Exp. | Debit | Yes |
+| 5630 | Annual Function Expense | Expense | 5600 Academic Exp. | Debit | Yes |
+| 5640 | Sports Expense | Expense | 5600 Academic Exp. | Debit | Yes |
+| 5700 | Operations & Support Expenses | Expense | 5000 Expenses | Debit | No |
+| 5710 | Transport Expense | Expense | 5700 Ops & Support | Debit | Yes |
+| 5720 | Security Expense | Expense | 5700 Ops & Support | Debit | Yes |
+| 5730 | Housekeeping / Conservancy Expense | Expense | 5700 Ops & Support | Debit | Yes |
+| 5740 | Travel Expense | Expense | 5700 Ops & Support | Debit | Yes |
+| 5750 | Refreshment Expense | Expense | 5700 Ops & Support | Debit | Yes |
+| 5760 | Medical Expense | Expense | 5700 Ops & Support | Debit | Yes |
+| 5800 | Depreciation | Expense | 5000 Expenses | Debit | No |
+| 5810 | Depreciation Expense | Expense | 5800 Depreciation | Debit | Yes |
+| 5900 | Other Expenses | Expense | 5000 Expenses | Debit | No |
+| 5910 | Miscellaneous Expense | Expense | 5900 Other Expenses | Debit | Yes |
+
+---
+
+## ORGANIZATION-CONFIGURED ACCOUNTS
+
+These accounts represent specific financial relationships unique to each school. They are NOT created by the default structure script. Instead, they will be created by the school administrator or an onboarding process inside the structural groups.
+
+Examples include:
+* **Specific Bank Accounts**: e.g. "SBI Bank A/C 1234" (Under `1200 Bank Accounts`)
+* **Payment Gateways**: e.g. "Razorpay Clearing" (Under `1250 Payment Clearing Accounts`)
+* **Specific Loans**: e.g. "ICICI Term Loan" (Under `2600 Loans`)
+* **Specific Vendors/Employees**: Managed in operational subledgers rather than individual LedgerAccounts (Control accounts map total liabilities).
+
+---
+
+## DEFERRED ACCOUNTING DESIGN ITEMS
+
+The following items are deferred pending an explicit architectural decision:
+
+### Contra Accounts / Accumulated Depreciation
+The current domain purely derives `NormalBalance` from `AccountType`. For example, all accounts of type `Asset` derive a `Debit` normal balance.
+Accumulated Depreciation accounts (e.g. 1910 Accumulated Depreciation — Building) are conceptually Assets but require a `Credit` normal balance (contra-asset).
+Since this cannot be represented correctly without redesigning the `NormalBalance` derivation rule, these accounts have been intentionally omitted from the default Chart of Accounts for now.
