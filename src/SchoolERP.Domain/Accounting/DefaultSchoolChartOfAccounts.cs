@@ -40,6 +40,13 @@ public static class DefaultSchoolChartOfAccounts
         organization.AddLedgerAccount(fixedAssets, "1840", "Vehicles", null, isControlAccount: false, allowDirectPosting: true);
         organization.AddLedgerAccount(fixedAssets, "1850", "Laboratory Equipment", null, isControlAccount: false, allowDirectPosting: true);
 
+        var accDep = organization.AddChildAccountGroup(assets, "1900", "Accumulated Depreciation", null);
+        organization.AddLedgerAccount(accDep, "1910", "Accumulated Depreciation — Building", null, isControlAccount: false, allowDirectPosting: true, AccountNature.Contra);
+        organization.AddLedgerAccount(accDep, "1920", "Accumulated Depreciation — Furniture & Fixtures", null, isControlAccount: false, allowDirectPosting: true, AccountNature.Contra);
+        organization.AddLedgerAccount(accDep, "1930", "Accumulated Depreciation — Computers & IT Equipment", null, isControlAccount: false, allowDirectPosting: true, AccountNature.Contra);
+        organization.AddLedgerAccount(accDep, "1940", "Accumulated Depreciation — Vehicles", null, isControlAccount: false, allowDirectPosting: true, AccountNature.Contra);
+        organization.AddLedgerAccount(accDep, "1950", "Accumulated Depreciation — Laboratory Equipment", null, isControlAccount: false, allowDirectPosting: true, AccountNature.Contra);
+
         // LIABILITIES
         var liabilities = organization.AddRootAccountGroup("2000", "Liabilities", "Liabilities", AccountType.Liability);
         

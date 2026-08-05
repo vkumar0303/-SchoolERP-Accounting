@@ -136,11 +136,11 @@ public class DefaultSchoolChartOfAccountsTests
         DefaultSchoolChartOfAccounts.ApplyTo(org1);
         DefaultSchoolChartOfAccounts.ApplyTo(org2);
 
-        Assert.Equal(34, org1.AccountGroups.Count);
-        Assert.Equal(63, org1.LedgerAccounts.Count);
+        Assert.Equal(35, org1.AccountGroups.Count);
+        Assert.Equal(68, org1.LedgerAccounts.Count);
 
-        Assert.Equal(34, org2.AccountGroups.Count);
-        Assert.Equal(63, org2.LedgerAccounts.Count);
+        Assert.Equal(35, org2.AccountGroups.Count);
+        Assert.Equal(68, org2.LedgerAccounts.Count);
 
         // Entity IDs are unique
         var org1Assets = org1.AccountGroups.First(g => g.Code == "1000");
@@ -158,8 +158,8 @@ public class DefaultSchoolChartOfAccountsTests
         Assert.Throws<DomainException>(() => DefaultSchoolChartOfAccounts.ApplyTo(org));
 
         // State remains the same (failed at the root group)
-        Assert.Equal(34, org.AccountGroups.Count);
-        Assert.Equal(63, org.LedgerAccounts.Count);
+        Assert.Equal(35, org.AccountGroups.Count);
+        Assert.Equal(68, org.LedgerAccounts.Count);
     }
 
     [Fact]
@@ -168,7 +168,34 @@ public class DefaultSchoolChartOfAccountsTests
         var org = GetOrg();
         DefaultSchoolChartOfAccounts.ApplyTo(org);
 
-        Assert.Equal(34, org.AccountGroups.Count);
-        Assert.Equal(63, org.LedgerAccounts.Count);
+        Assert.Equal(35, org.AccountGroups.Count);
+        Assert.Equal(68, org.LedgerAccounts.Count);
+    }
+
+    [Fact]
+    public void ApplyTo_CreatesAccumulatedDepreciation()
+    {
+        var org = GetOrg();
+        DefaultSchoolChartOfAccounts.ApplyTo(org);
+
+        var groups = org.AccountGroups.ToDictionary(g => g.Code);
+        var ledgers = org.LedgerAccounts.ToDictionary(l => l.AccountCode);
+
+        Assert.True(groups.ContainsKey("1900"));
+        var accDepGroup = groups["1900"];
+        Assert.Equal(AccountType.Asset, accDepGroup.AccountType);
+        Assert.Equal(groups["1000"].Id, accDepGroup.ParentGroupId);
+
+        var codes = new[] { "1910", "1920", "1930", "1940", "1950" };
+        foreach (var code in codes)
+        {
+            var ledger = ledgers[code];
+            Assert.Equal(AccountType.Asset, ledger.AccountType);
+            Assert.Equal(AccountNature.Contra, ledger.AccountNature);
+            Assert.Equal(NormalBalance.Credit, ledger.NormalBalance);
+            Assert.True(ledger.AllowDirectPosting);
+            Assert.False(ledger.IsControlAccount);
+            Assert.Equal(accDepGroup.Id, ledger.AccountGroupId);
+        }
     }
 }

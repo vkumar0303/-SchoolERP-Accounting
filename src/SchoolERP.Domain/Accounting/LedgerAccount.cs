@@ -10,12 +10,13 @@ public class LedgerAccount : Entity
     public string Name { get; private set; }
     public string? Description { get; private set; }
     public AccountType AccountType { get; private set; }
+    public AccountNature AccountNature { get; private set; }
     public NormalBalance NormalBalance { get; private set; }
     public bool IsControlAccount { get; private set; }
     public bool AllowDirectPosting { get; private set; }
     public bool IsActive { get; private set; }
 
-    internal LedgerAccount(Guid organizationId, Guid accountGroupId, string accountCode, string name, string? description, AccountType accountType, bool isControlAccount, bool allowDirectPosting)
+    internal LedgerAccount(Guid organizationId, Guid accountGroupId, string accountCode, string name, string? description, AccountType accountType, bool isControlAccount, bool allowDirectPosting, AccountNature accountNature)
     {
         if (organizationId == Guid.Empty)
             throw new DomainException("OrganizationId cannot be empty.");
@@ -38,7 +39,8 @@ public class LedgerAccount : Entity
         Name = name.Trim();
         Description = description?.Trim();
         AccountType = accountType;
-        NormalBalance = accountType.GetNormalBalance();
+        AccountNature = accountNature;
+        NormalBalance = accountType.GetNormalBalance(accountNature);
         IsControlAccount = isControlAccount;
         AllowDirectPosting = allowDirectPosting;
         IsActive = true;

@@ -106,7 +106,7 @@ public class Organization : Entity
         return group;
     }
 
-    public LedgerAccount AddLedgerAccount(AccountGroup accountGroup, string accountCode, string name, string? description, bool isControlAccount, bool allowDirectPosting)
+    public LedgerAccount AddLedgerAccount(AccountGroup accountGroup, string accountCode, string name, string? description, bool isControlAccount, bool allowDirectPosting, AccountNature accountNature = AccountNature.Standard)
     {
         if (accountGroup == null)
             throw new ArgumentNullException(nameof(accountGroup));
@@ -121,7 +121,7 @@ public class Organization : Entity
         if (_ledgerAccounts.Any(la => la.AccountCode.Equals(trimmedCode, StringComparison.OrdinalIgnoreCase)))
             throw new DomainException($"Ledger account code '{trimmedCode}' already exists in this organization.");
 
-        var ledgerAccount = new LedgerAccount(Id, accountGroup.Id, accountCode!, name, description, accountGroup.AccountType, isControlAccount, allowDirectPosting);
+        var ledgerAccount = new LedgerAccount(Id, accountGroup.Id, accountCode!, name, description, accountGroup.AccountType, isControlAccount, allowDirectPosting, accountNature);
         _ledgerAccounts.Add(ledgerAccount);
         UpdatedAt = DateTimeOffset.UtcNow;
         return ledgerAccount;
