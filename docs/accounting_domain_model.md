@@ -80,10 +80,16 @@ Chart of Accounts hierarchy.
 ### Voucher
 The business transaction document.
 - `VoucherId`, `VoucherNumber`, `VoucherType` (RECEIPT, PAYMENT, CONTRA, JOURNAL, PURCHASE, INCOME, DEBIT NOTE, CREDIT NOTE, OPENING BALANCE)
-- `VoucherDate`, `FinancialYearId`, `AccountingPeriodId`
-- `Description`, `ReferenceNumber`
-- `Status` (DRAFT, SUBMITTED, APPROVED, POSTED, REVERSED, CANCELLED)
-- `CreatedBy`, `CreatedAt`, `ApprovedBy`, `ApprovedAt`, `PostedAt`
+- `VoucherDate`, `FinancialYearId`, `AccountingPeriodId`, `BranchId`
+- `Narration`, `ReferenceNumber`
+- `Status` (DRAFT, SUBMITTED, APPROVED, POSTED, REVERSED, CANCELLED, REJECTED)
+- `CreatedBy`, `CreatedAt`, `SubmittedBy`, `SubmittedAt`, `ApprovedBy`, `ApprovedAt`, `RejectedBy`, `RejectedAt`, `RejectionReason`, `CancelledBy`, `CancelledAt`, `CancellationReason`, `PostedAt`, `ReversedAt`
+
+*Lifecycle*:
+- **Draft** → **Submitted** → **Approved**
+- **Submitted** → **Rejected** → **Draft**
+- **Unposted Cancellation**: Unposted vouchers (Draft, Submitted, Approved, Rejected) can be transitioned to **Cancelled**.
+- **Posted/Reversed**: Posted transactions cannot be cancelled and require future **Reversal**. (Note: Posting and Reversal mechanisms are NOT yet implemented and will be controlled by the future Posting Engine).
 
 ### JournalEntry & JournalEntryLine
 The accounting effect of a posted Voucher. One Voucher generates exactly One JournalEntry.
