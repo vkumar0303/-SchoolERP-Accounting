@@ -15,7 +15,7 @@ public class ReceiptAllocationStrategyTests
 
     public ReceiptAllocationStrategyTests()
     {
-        _strategy = new DefaultReceiptAllocationStrategy();
+        _strategy = new FifoAllocationStrategy();
     }
 
     private FeeDemand CreateDemand(DateOnly dueDate, decimal amount)
@@ -31,11 +31,11 @@ public class ReceiptAllocationStrategyTests
         var demand = CreateDemand(new DateOnly(2023, 6, 1), 1000m);
         var receiptId = Guid.NewGuid();
 
-        var (allocations, unallocated) = _strategy.Allocate(receiptId, 1000m, new[] { demand });
+        var result = _strategy.Allocate(receiptId, 1000m, new[] { demand });
 
-        allocations.Should().HaveCount(1);
-        allocations.First().AllocatedAmount.Should().Be(1000m);
-        unallocated.Should().Be(0);
+        result.Allocations.Should().HaveCount(1);
+        result.Allocations.First().AllocatedAmount.Should().Be(1000m);
+        result.RemainingAmount.Should().Be(0);
     }
 
     [Fact]
@@ -44,11 +44,11 @@ public class ReceiptAllocationStrategyTests
         var demand = CreateDemand(new DateOnly(2023, 6, 1), 1000m);
         var receiptId = Guid.NewGuid();
 
-        var (allocations, unallocated) = _strategy.Allocate(receiptId, 400m, new[] { demand });
+        var result = _strategy.Allocate(receiptId, 400m, new[] { demand });
 
-        allocations.Should().HaveCount(1);
-        allocations.First().AllocatedAmount.Should().Be(400m);
-        unallocated.Should().Be(0);
+        result.Allocations.Should().HaveCount(1);
+        result.Allocations.First().AllocatedAmount.Should().Be(400m);
+        result.RemainingAmount.Should().Be(0);
     }
 
     [Fact]
@@ -57,11 +57,11 @@ public class ReceiptAllocationStrategyTests
         var demand = CreateDemand(new DateOnly(2023, 6, 1), 1000m);
         var receiptId = Guid.NewGuid();
 
-        var (allocations, unallocated) = _strategy.Allocate(receiptId, 1500m, new[] { demand });
+        var result = _strategy.Allocate(receiptId, 1500m, new[] { demand });
 
-        allocations.Should().HaveCount(1);
-        allocations.First().AllocatedAmount.Should().Be(1000m);
-        unallocated.Should().Be(500m);
+        result.Allocations.Should().HaveCount(1);
+        result.Allocations.First().AllocatedAmount.Should().Be(1000m);
+        result.RemainingAmount.Should().Be(500m);
     }
 
     [Fact]
@@ -71,19 +71,19 @@ public class ReceiptAllocationStrategyTests
         var demand2 = CreateDemand(new DateOnly(2023, 6, 1), 1000m); // Oldest
         var receiptId = Guid.NewGuid();
 
-        var (allocations, unallocated) = _strategy.Allocate(receiptId, 1200m, new[] { demand1, demand2 });
+        var result = _strategy.Allocate(receiptId, 1200m, new[] { demand1, demand2 });
 
-        allocations.Should().HaveCount(2);
+        result.Allocations.Should().HaveCount(2);
         
         // Should pay demand2 fully (oldest)
-        var alloc2 = allocations.First(a => a.FeeDemandId == demand2.Id);
+        var alloc2 = result.Allocations.First(a => a.FeeDemandId == demand2.Id);
         alloc2.AllocatedAmount.Should().Be(1000m);
 
         // Should pay demand1 partially
-        var alloc1 = allocations.First(a => a.FeeDemandId == demand1.Id);
+        var alloc1 = result.Allocations.First(a => a.FeeDemandId == demand1.Id);
         alloc1.AllocatedAmount.Should().Be(200m);
 
-        unallocated.Should().Be(0);
+        result.RemainingAmount.Should().Be(0);
     }
 
     [Fact]
@@ -96,10 +96,10 @@ public class ReceiptAllocationStrategyTests
 
         var receiptId = Guid.NewGuid();
 
-        var (allocations, unallocated) = _strategy.Allocate(receiptId, 1050m, new[] { demand });
+        var result = _strategy.Allocate(receiptId, 1050m, new[] { demand });
 
-        allocations.Should().HaveCount(1);
-        allocations.First().AllocatedAmount.Should().Be(1050m);
-        unallocated.Should().Be(0);
+        result.Allocations.Should().HaveCount(1);
+        result.Allocations.First().AllocatedAmount.Should().Be(1050m);
+        result.RemainingAmount.Should().Be(0);
     }
 }

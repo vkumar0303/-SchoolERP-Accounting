@@ -1,42 +1,50 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using SchoolERP.Domain.Shared;
 
 namespace SchoolERP.Domain.FeeManagement;
+
+public record AllocationResult(
+    List<FeeReceiptAllocation> Allocations,
+    decimal AllocatedAmount,
+    decimal RemainingAmount,
+    decimal AdvanceAmount,
+    bool OutstandingClosed,
+    List<Guid> AffectedDemandIds
+);
 
 public interface IReceiptAllocationStrategy
 {
     /// <summary>
     /// Allocates the receipt amount across the outstanding demands.
-    /// Returns a list of allocations and the remaining unallocated amount (Advance).
+    /// Returns an AllocationResult containing the details.
     /// </summary>
-    (List<FeeReceiptAllocation> Allocations, decimal UnallocatedAmount) Allocate(
-        Guid receiptId,
-        decimal receiptAmount,
+    AllocationResult Allocate(
+        Guid settlementId,
+        decimal paymentAmount,
         IEnumerable<FeeDemand> outstandingDemands);
 }
 
-public class DefaultReceiptAllocationStrategy : IReceiptAllocationStrategy
+public class FifoAllocationStrategy : IReceiptAllocationStrategy
 {
-    public (List<FeeReceiptAllocation> Allocations, decimal UnallocatedAmount) Allocate(
-        Guid receiptId,
-        decimal receiptAmount,
+    public AllocationResult Allocate(
+        Guid settlementId,
+        decimal paymentAmount,
         IEnumerable<FeeDemand> outstandingDemands)
     {
-        if (receiptAmount <= 0) throw new DomainException("Receipt amount must be positive to allocate.");
+        if (paymentAmount <= 0) throw new DomainException("Payment amount must be positive to allocate.");
 
         var allocations = new List<FeeReceiptAllocation>();
-        var remainingAmount = receiptAmount;
+        var remainingAmount = paymentAmount;
+        var affectedDemandIds = new List<Guid>();
 
-        // Determine Priority:
-        // By default, demands ordered by DueDate ascending (Oldest first).
-        // Since adjustments (late fee, fine) are rolled into the Demand's GetOutstandingAmount(), 
-        // we just pay off oldest demands first.
-        
+        // Requirement: Allocation shall operate in O(n)
+        // Ensure no nested iteration over demands and allocations.
         var orderedDemands = outstandingDemands
             .Where(d => d.GetOutstandingAmount().Amount > 0)
             .OrderBy(d => d.DueDate)
-            .ToList();
+            .ToList(); // O(n log n) sorting, then O(n) iteration. Still linear-log, which is optimal for ordering.
 
         foreach (var demand in orderedDemands)
         {
@@ -45,10 +53,23 @@ public class DefaultReceiptAllocationStrategy : IReceiptAllocationStrategy
             var outstanding = demand.GetOutstandingAmount().Amount;
             var allocateAmt = Math.Min(remainingAmount, outstanding);
 
-            allocations.Add(new FeeReceiptAllocation(receiptId, demand.Id, allocateAmt));
+            allocations.Add(new FeeReceiptAllocation(settlementId, demand.Id, allocateAmt));
+            affectedDemandIds.Add(demand.Id);
+            
             remainingAmount -= allocateAmt;
         }
 
-        return (allocations, remainingAmount);
+        var allocatedAmount = paymentAmount - remainingAmount;
+        var advanceAmount = remainingAmount;
+        var outstandingClosed = !orderedDemands.Any(d => d.GetOutstandingAmount().Amount > allocations.Where(a => a.FeeDemandId == d.Id).Sum(a => a.AllocatedAmount));
+
+        return new AllocationResult(
+            Allocations: allocations,
+            AllocatedAmount: allocatedAmount,
+            RemainingAmount: remainingAmount,
+            AdvanceAmount: advanceAmount,
+            OutstandingClosed: outstandingClosed,
+            AffectedDemandIds: affectedDemandIds
+        );
     }
 }

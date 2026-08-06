@@ -20,23 +20,25 @@ public enum AssignmentStatus
     Cancelled
 }
 
-public enum ReceiptStatus
+public enum SettlementStatus
 {
-    Initiated,
-    Pending,
-    Successful,
+    Draft,
+    Validated,
+    Allocated,
+    Settled,
+    PostingPending,
     Posted,
-    Failed,
-    Reversed
+    Archived,
+    Voided
 }
 
-public enum PaymentMode
+public enum SettlementType
 {
-    Cash,
-    Cheque,
-    UPI,
-    Card,
-    BankTransfer
+    FeePayment,
+    AdvancePayment,
+    Adjustment,
+    Refund,
+    WriteOff
 }
 
 public enum AdjustmentType

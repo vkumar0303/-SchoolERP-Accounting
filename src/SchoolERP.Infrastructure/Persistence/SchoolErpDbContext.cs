@@ -37,6 +37,8 @@ public class SchoolErpDbContext : DbContext, IAccountingDbContext, IFeeManagemen
     public DbSet<StudentFeeAssignment> StudentFeeAssignments { get; set; } = null!;
     public DbSet<FeeDemand> FeeDemands { get; set; } = null!;
     public DbSet<FeeDemandNumberSequence> FeeDemandNumberSequences { get; set; } = null!;
+    public DbSet<FinancialSettlement> FinancialSettlements { get; set; } = null!;
+    public DbSet<ReceiptNumberSequence> ReceiptNumberSequences { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -129,8 +131,39 @@ public class SchoolErpDbContext : DbContext, IAccountingDbContext, IFeeManagemen
             cancellationToken);
     }
 
+    public async Task<FinancialSettlement?> GetFinancialSettlementAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var settlement = await FinancialSettlements.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+        if (settlement != null)
+        {
+            await Entry(settlement).Collection(s => s.Allocations).LoadAsync(cancellationToken);
+            await Entry(settlement).Reference(s => s.Receipt).LoadAsync(cancellationToken);
+        }
+        return settlement;
+    }
+
+    public async Task<FinancialSettlement?> GetFinancialSettlementByRequestIdAsync(Guid requestId, CancellationToken cancellationToken = default)
+    {
+        var settlement = await FinancialSettlements.SingleOrDefaultAsync(x => x.SettlementRequestId == requestId, cancellationToken);
+        if (settlement != null)
+        {
+            await Entry(settlement).Collection(s => s.Allocations).LoadAsync(cancellationToken);
+            await Entry(settlement).Reference(s => s.Receipt).LoadAsync(cancellationToken);
+        }
+        return settlement;
+    }
+
+    public Task<ReceiptNumberSequence?> GetReceiptNumberSequenceAsync(Guid organizationId, Guid academicSessionId, CancellationToken cancellationToken = default)
+    {
+        return ReceiptNumberSequences.SingleOrDefaultAsync(
+            x => x.OrganizationId == organizationId && x.AcademicSessionId == academicSessionId, 
+            cancellationToken);
+    }
+
     public void AddStudentFeeAssignment(StudentFeeAssignment assignment) => StudentFeeAssignments.Add(assignment);
     public void AddFeeDemandNumberSequence(FeeDemandNumberSequence sequence) => FeeDemandNumberSequences.Add(sequence);
+    public void AddFinancialSettlement(FinancialSettlement settlement) => FinancialSettlements.Add(settlement);
+    public void AddReceiptNumberSequence(ReceiptNumberSequence sequence) => ReceiptNumberSequences.Add(sequence);
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {

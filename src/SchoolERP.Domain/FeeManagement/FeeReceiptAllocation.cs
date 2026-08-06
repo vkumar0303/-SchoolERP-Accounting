@@ -5,19 +5,19 @@ namespace SchoolERP.Domain.FeeManagement;
 
 public class FeeReceiptAllocation : Entity
 {
-    public Guid FeeReceiptId { get; private set; }
+    public Guid FinancialSettlementId { get; private set; }
     public Guid FeeDemandId { get; private set; }
     public decimal AllocatedAmount { get; private set; }
 
     protected FeeReceiptAllocation() { }
 
-    internal FeeReceiptAllocation(Guid feeReceiptId, Guid feeDemandId, decimal allocatedAmount)
+    internal FeeReceiptAllocation(Guid financialSettlementId, Guid feeDemandId, decimal allocatedAmount)
     {
-        if (feeReceiptId == Guid.Empty) throw new DomainException("FeeReceiptId cannot be empty.");
+        if (financialSettlementId == Guid.Empty) throw new DomainException("FinancialSettlementId cannot be empty.");
         if (feeDemandId == Guid.Empty) throw new DomainException("FeeDemandId cannot be empty.");
         if (allocatedAmount <= 0) throw new DomainException("Allocated amount must be greater than zero.");
 
-        FeeReceiptId = feeReceiptId;
+        FinancialSettlementId = financialSettlementId;
         FeeDemandId = feeDemandId;
         AllocatedAmount = allocatedAmount;
     }
