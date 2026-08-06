@@ -6,6 +6,17 @@ public enum FeeDemandStatus
     Generated,
     PartiallyPaid,
     Paid,
+    Cancelled,
+    Voided
+}
+
+public enum AssignmentStatus
+{
+    Draft,
+    Active,
+    Frozen,
+    Completed,
+    Superseded,
     Cancelled
 }
 

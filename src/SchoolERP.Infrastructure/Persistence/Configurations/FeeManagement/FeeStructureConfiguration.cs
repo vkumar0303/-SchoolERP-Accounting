@@ -48,7 +48,7 @@ public class FeeStructureItemConfiguration : IEntityTypeConfiguration<FeeStructu
         builder.HasKey(x => x.Id);
 
         // Money Value Object mapping
-        builder.OwnsOne(x => x.Amount, a =>
+        builder.ComplexProperty(x => x.Amount, a =>
         {
             a.Property(m => m.Amount).HasColumnName("AmountValue").HasColumnType("decimal(18,2)");
             a.Property(m => m.Currency).HasColumnName("Currency").HasMaxLength(3);
@@ -68,7 +68,7 @@ public class InstallmentConfiguration : IEntityTypeConfiguration<Installment>
             .IsRequired()
             .HasMaxLength(100);
 
-        builder.OwnsOne(x => x.Amount, a =>
+        builder.ComplexProperty(x => x.Amount, a =>
         {
             a.Property(m => m.Amount).HasColumnName("AmountValue").HasColumnType("decimal(18,2)");
             a.Property(m => m.Currency).HasColumnName("Currency").HasMaxLength(3);

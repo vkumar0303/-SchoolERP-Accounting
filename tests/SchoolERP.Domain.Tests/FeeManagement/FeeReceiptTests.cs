@@ -41,7 +41,7 @@ public class FeeReceiptTests
     {
         var receipt = new FeeReceipt(_orgId, _studentId, "RCP-001", 1000m, PaymentMode.Cash, "", new DateOnly(2023, 6, 1));
         var assignment = new StudentFeeAssignment(_orgId, Guid.NewGuid(), _studentId, Guid.NewGuid());
-        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), new Money(1500m));
+        assignment.GenerateDemandForTest(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), new Money(1500m));
         var demand = assignment.Demands.First();
 
         var strategy = new DefaultReceiptAllocationStrategy();
@@ -61,7 +61,7 @@ public class FeeReceiptTests
     {
         var receipt = new FeeReceipt(_orgId, _studentId, "RCP-001", 1000m, PaymentMode.Cash, "", new DateOnly(2023, 6, 1));
         var assignment = new StudentFeeAssignment(_orgId, Guid.NewGuid(), _studentId, Guid.NewGuid());
-        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), new Money(1000m));
+        assignment.GenerateDemandForTest(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), new Money(1000m));
         var demand = assignment.Demands.First();
 
         var strategy = new DefaultReceiptAllocationStrategy();
@@ -84,7 +84,7 @@ public class FeeReceiptTests
     {
         var receipt = new FeeReceipt(_orgId, _studentId, "RCP-001", 1000m, PaymentMode.Cash, "", new DateOnly(2023, 6, 1));
         var assignment = new StudentFeeAssignment(_orgId, Guid.NewGuid(), _studentId, Guid.NewGuid());
-        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), new Money(1000m));
+        assignment.GenerateDemandForTest(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), new Money(1000m));
         
         receipt.ProcessAllocation(assignment.Demands, new DefaultReceiptAllocationStrategy());
         
@@ -97,7 +97,7 @@ public class FeeReceiptTests
     {
         var receipt = new FeeReceipt(_orgId, _studentId, "RCP-001", 1000m, PaymentMode.Cash, "", new DateOnly(2023, 6, 1));
         var assignment = new StudentFeeAssignment(_orgId, Guid.NewGuid(), _studentId, Guid.NewGuid());
-        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), new Money(1000m));
+        assignment.GenerateDemandForTest(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), new Money(1000m));
         
         receipt.ProcessAllocation(assignment.Demands, new DefaultReceiptAllocationStrategy());
         receipt.MarkPosted();

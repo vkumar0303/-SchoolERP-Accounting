@@ -15,15 +15,15 @@ namespace SchoolERP.IntegrationTests.FeeManagement;
 
 public class FeeSetupIntegrationTests : IAsyncLifetime
 {
-    private ServiceProvider _serviceProvider;
-    private SchoolErpDbContext _dbContext;
-    private FeeSetupQueryService _queryService;
-    private string _connectionString;
+    private ServiceProvider _serviceProvider = default!;
+    private SchoolErpDbContext _dbContext = default!;
+    private FeeSetupQueryService _queryService = default!;
+    private string _connectionString = default!;
 
     public async Task InitializeAsync()
     {
         var config = new ConfigurationBuilder()
-            .AddInMemoryCollection(new System.Collections.Generic.Dictionary<string, string>
+            .AddInMemoryCollection(new System.Collections.Generic.Dictionary<string, string?>
             {
                 { "ConnectionStrings:DefaultConnection", "Server=(localdb)\\mssqllocaldb;Database=SchoolERP_FeeIntegrationTest;Trusted_Connection=True;MultipleActiveResultSets=true" }
             })

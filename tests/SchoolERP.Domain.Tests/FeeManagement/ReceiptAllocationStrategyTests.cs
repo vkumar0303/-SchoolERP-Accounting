@@ -21,7 +21,7 @@ public class ReceiptAllocationStrategyTests
     private FeeDemand CreateDemand(DateOnly dueDate, decimal amount)
     {
         var assignment = new StudentFeeAssignment(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
-        assignment.GenerateDemand(Guid.NewGuid(), dueDate.AddDays(-15), dueDate, new Money(amount));
+        assignment.GenerateDemandForTest(Guid.NewGuid(), dueDate.AddDays(-15), dueDate, new Money(amount));
         return assignment.Demands.First();
     }
 

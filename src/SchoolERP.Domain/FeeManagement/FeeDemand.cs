@@ -9,9 +9,16 @@ public class FeeDemand : Entity
 {
     public Guid StudentFeeAssignmentId { get; private set; }
     public Guid InstallmentId { get; private set; }
+    public Guid AcademicSessionId { get; private set; }
+    public int FeeStructureVersion { get; private set; }
     
     public DateOnly DemandDate { get; private set; }
     public DateOnly DueDate { get; private set; }
+    
+    public string? DemandNumber { get; private set; }
+    public DateTimeOffset? GeneratedOn { get; private set; }
+    public Guid? GeneratedByUserId { get; private set; }
+    public byte[] RowVersion { get; private set; } = Array.Empty<byte>();
     
     public Money BaseAmount { get; private set; }
     public Money AmountPaid { get; private set; }
@@ -23,17 +30,20 @@ public class FeeDemand : Entity
 
     protected FeeDemand() { }
 
-    internal FeeDemand(Guid studentFeeAssignmentId, Guid installmentId, DateOnly demandDate, DateOnly dueDate, Money baseAmount)
+    internal FeeDemand(Guid studentFeeAssignmentId, Guid installmentId, DateOnly demandDate, DateOnly dueDate, Money baseAmount, Guid academicSessionId, int feeStructureVersion)
     {
         if (studentFeeAssignmentId == Guid.Empty) throw new DomainException("StudentFeeAssignmentId cannot be empty.");
         if (installmentId == Guid.Empty) throw new DomainException("InstallmentId cannot be empty.");
+        if (academicSessionId == Guid.Empty) throw new DomainException("AcademicSessionId cannot be empty.");
         if (baseAmount.Amount < 0) throw new DomainException("BaseAmount cannot be negative.");
 
         StudentFeeAssignmentId = studentFeeAssignmentId;
         InstallmentId = installmentId;
+        AcademicSessionId = academicSessionId;
+        FeeStructureVersion = feeStructureVersion;
         DemandDate = demandDate;
         DueDate = dueDate;
-        BaseAmount = baseAmount;
+        BaseAmount = new Money(baseAmount.Amount, baseAmount.Currency);
         AmountPaid = Money.Zero(baseAmount.Currency);
         Status = FeeDemandStatus.Draft;
     }
@@ -53,6 +63,18 @@ public class FeeDemand : Entity
     public void FinalizeDemand()
     {
         if (Status != FeeDemandStatus.Draft) throw new DomainException("Can only finalize Draft demands.");
+        Status = FeeDemandStatus.Generated;
+    }
+
+    public void Generate(string demandNumber, Guid generatedByUserId)
+    {
+        if (Status != FeeDemandStatus.Draft) throw new DomainException("Can only generate Draft demands.");
+        if (string.IsNullOrWhiteSpace(demandNumber)) throw new DomainException("Demand number cannot be empty.");
+        if (generatedByUserId == Guid.Empty) throw new DomainException("GeneratedByUserId cannot be empty.");
+
+        DemandNumber = demandNumber;
+        GeneratedOn = DateTimeOffset.UtcNow;
+        GeneratedByUserId = generatedByUserId;
         Status = FeeDemandStatus.Generated;
     }
 

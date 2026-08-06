@@ -34,6 +34,9 @@ public class SchoolErpDbContext : DbContext, IAccountingDbContext, IFeeManagemen
     public DbSet<AcademicSession> AcademicSessions { get; set; } = null!;
     public DbSet<FeeHead> FeeHeads { get; set; } = null!;
     public DbSet<FeeStructure> FeeStructures { get; set; } = null!;
+    public DbSet<StudentFeeAssignment> StudentFeeAssignments { get; set; } = null!;
+    public DbSet<FeeDemand> FeeDemands { get; set; } = null!;
+    public DbSet<FeeDemandNumberSequence> FeeDemandNumberSequences { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -109,15 +112,54 @@ public class SchoolErpDbContext : DbContext, IAccountingDbContext, IFeeManagemen
     public void AddFeeHead(FeeHead feeHead) => FeeHeads.Add(feeHead);
     public void AddFeeStructure(FeeStructure feeStructure) => FeeStructures.Add(feeStructure);
 
+    public async Task<StudentFeeAssignment?> GetStudentFeeAssignmentAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var assignment = await StudentFeeAssignments.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+        if (assignment != null)
+        {
+            await Entry(assignment).Collection(a => a.Demands).LoadAsync(cancellationToken);
+        }
+        return assignment;
+    }
+
+    public Task<FeeDemandNumberSequence?> GetFeeDemandNumberSequenceAsync(Guid organizationId, Guid academicSessionId, CancellationToken cancellationToken = default)
+    {
+        return FeeDemandNumberSequences.SingleOrDefaultAsync(
+            x => x.OrganizationId == organizationId && x.AcademicSessionId == academicSessionId, 
+            cancellationToken);
+    }
+
+    public void AddStudentFeeAssignment(StudentFeeAssignment assignment) => StudentFeeAssignments.Add(assignment);
+    public void AddFeeDemandNumberSequence(FeeDemandNumberSequence sequence) => FeeDemandNumberSequences.Add(sequence);
+
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+        // Fix for DDD collection inserts with client-generated IDs
+        // EF Core detects new items in collections as Modified if their ID is not empty.
+        foreach (var entry in ChangeTracker.Entries())
+        {
+            if (entry.State == EntityState.Modified)
+            {
+                var rowVersionProp = entry.Metadata.FindProperty("RowVersion");
+                if (rowVersionProp != null)
+                {
+                    var rowVersion = entry.Property("RowVersion").CurrentValue as byte[];
+                    if (rowVersion != null && rowVersion.Length == 0)
+                    {
+                        entry.State = EntityState.Added;
+                    }
+                }
+            }
+        }
+
         try
         {
             return await base.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateConcurrencyException ex)
         {
-            throw new AccountingConcurrencyException("The accounting record changed after it was loaded. Reload and try again.", ex);
+            var entityNames = string.Join(", ", ex.Entries.Select(e => e.Entity.GetType().Name));
+            throw new AccountingConcurrencyException($"The accounting record changed after it was loaded. Failed entities: {entityNames}. Reload and try again.", ex);
         }
     }
 }
