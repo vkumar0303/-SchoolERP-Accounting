@@ -41,7 +41,7 @@ public class FeeReceiptTests
     {
         var receipt = new FeeReceipt(_orgId, _studentId, "RCP-001", 1000m, PaymentMode.Cash, "", new DateOnly(2023, 6, 1));
         var assignment = new StudentFeeAssignment(_orgId, Guid.NewGuid(), _studentId, Guid.NewGuid());
-        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), 1500m);
+        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), new Money(1500m));
         var demand = assignment.Demands.First();
 
         var strategy = new DefaultReceiptAllocationStrategy();
@@ -52,7 +52,7 @@ public class FeeReceiptTests
         receipt.Allocations.First().AllocatedAmount.Should().Be(1000m);
         receipt.AdvanceGenerated.Should().Be(0);
 
-        demand.AmountPaid.Should().Be(1000m);
+        demand.AmountPaid.Should().Be(new Money(1000m));
         demand.Status.Should().Be(FeeDemandStatus.PartiallyPaid);
     }
 
@@ -61,21 +61,21 @@ public class FeeReceiptTests
     {
         var receipt = new FeeReceipt(_orgId, _studentId, "RCP-001", 1000m, PaymentMode.Cash, "", new DateOnly(2023, 6, 1));
         var assignment = new StudentFeeAssignment(_orgId, Guid.NewGuid(), _studentId, Guid.NewGuid());
-        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), 1000m);
+        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), new Money(1000m));
         var demand = assignment.Demands.First();
 
         var strategy = new DefaultReceiptAllocationStrategy();
         receipt.ProcessAllocation(new[] { demand }, strategy);
 
         // Ensure applied
-        demand.AmountPaid.Should().Be(1000m);
+        demand.AmountPaid.Should().Be(new Money(1000m));
         demand.Status.Should().Be(FeeDemandStatus.Paid);
 
         // Reverse
         receipt.Reverse(new[] { demand });
 
         receipt.Status.Should().Be(ReceiptStatus.Reversed);
-        demand.AmountPaid.Should().Be(0);
+        demand.AmountPaid.Should().Be(new Money(0m));
         demand.Status.Should().Be(FeeDemandStatus.Generated);
     }
 
@@ -84,7 +84,7 @@ public class FeeReceiptTests
     {
         var receipt = new FeeReceipt(_orgId, _studentId, "RCP-001", 1000m, PaymentMode.Cash, "", new DateOnly(2023, 6, 1));
         var assignment = new StudentFeeAssignment(_orgId, Guid.NewGuid(), _studentId, Guid.NewGuid());
-        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), 1000m);
+        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), new Money(1000m));
         
         receipt.ProcessAllocation(assignment.Demands, new DefaultReceiptAllocationStrategy());
         
@@ -97,7 +97,7 @@ public class FeeReceiptTests
     {
         var receipt = new FeeReceipt(_orgId, _studentId, "RCP-001", 1000m, PaymentMode.Cash, "", new DateOnly(2023, 6, 1));
         var assignment = new StudentFeeAssignment(_orgId, Guid.NewGuid(), _studentId, Guid.NewGuid());
-        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), 1000m);
+        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), new Money(1000m));
         
         receipt.ProcessAllocation(assignment.Demands, new DefaultReceiptAllocationStrategy());
         receipt.MarkPosted();

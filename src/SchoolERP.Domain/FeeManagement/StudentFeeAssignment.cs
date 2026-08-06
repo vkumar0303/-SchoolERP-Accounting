@@ -33,7 +33,7 @@ public class StudentFeeAssignment : Entity
         AdvanceBalance = 0;
     }
 
-    public void GenerateDemand(Guid installmentId, DateOnly demandDate, DateOnly dueDate, decimal baseAmount)
+    public void GenerateDemand(Guid installmentId, DateOnly demandDate, DateOnly dueDate, Money baseAmount)
     {
         if (_demands.Any(d => d.InstallmentId == installmentId && d.Status != FeeDemandStatus.Cancelled))
         {

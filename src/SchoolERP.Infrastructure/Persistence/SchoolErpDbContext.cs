@@ -10,9 +10,11 @@ using System;
 using SchoolERP.Application.Interfaces;
 using SchoolERP.Application.Exceptions;
 
+using SchoolERP.Domain.FeeManagement;
+
 namespace SchoolERP.Infrastructure.Persistence;
 
-public class SchoolErpDbContext : DbContext, IAccountingDbContext
+public class SchoolErpDbContext : DbContext, IAccountingDbContext, IFeeManagementDbContext
 {
     public SchoolErpDbContext(DbContextOptions<SchoolErpDbContext> options) : base(options)
     {
@@ -29,10 +31,20 @@ public class SchoolErpDbContext : DbContext, IAccountingDbContext
     public DbSet<JournalEntryLine> JournalEntryLines { get; set; } = null!;
     public DbSet<VoucherNumberSequence> VoucherNumberSequences { get; set; } = null!;
 
+    public DbSet<AcademicSession> AcademicSessions { get; set; } = null!;
+    public DbSet<FeeHead> FeeHeads { get; set; } = null!;
+    public DbSet<FeeStructure> FeeStructures { get; set; } = null!;
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
+    }
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        optionsBuilder.ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
+        base.OnConfiguring(optionsBuilder);
     }
 
     // IAccountingDbContext Implementation
@@ -70,6 +82,32 @@ public class SchoolErpDbContext : DbContext, IAccountingDbContext
     public void AddVoucher(Voucher voucher) => Vouchers.Add(voucher);
 
     public void AddJournalEntry(JournalEntry journalEntry) => JournalEntries.Add(journalEntry);
+
+    // IFeeManagementDbContext Implementation
+    public Task<AcademicSession?> GetAcademicSessionAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return AcademicSessions.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+    }
+
+    public Task<FeeHead?> GetFeeHeadAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return FeeHeads.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+    }
+
+    public async Task<FeeStructure?> GetFeeStructureAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var structure = await FeeStructures.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+        if (structure != null)
+        {
+            await Entry(structure).Collection(s => s.Items).LoadAsync(cancellationToken);
+            await Entry(structure).Collection(s => s.Installments).LoadAsync(cancellationToken);
+        }
+        return structure;
+    }
+
+    public void AddAcademicSession(AcademicSession session) => AcademicSessions.Add(session);
+    public void AddFeeHead(FeeHead feeHead) => FeeHeads.Add(feeHead);
+    public void AddFeeStructure(FeeStructure feeStructure) => FeeStructures.Add(feeStructure);
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {

@@ -34,7 +34,7 @@ public class DefaultReceiptAllocationStrategy : IReceiptAllocationStrategy
         // we just pay off oldest demands first.
         
         var orderedDemands = outstandingDemands
-            .Where(d => d.GetOutstandingAmount() > 0)
+            .Where(d => d.GetOutstandingAmount().Amount > 0)
             .OrderBy(d => d.DueDate)
             .ToList();
 
@@ -42,7 +42,7 @@ public class DefaultReceiptAllocationStrategy : IReceiptAllocationStrategy
         {
             if (remainingAmount <= 0) break;
 
-            var outstanding = demand.GetOutstandingAmount();
+            var outstanding = demand.GetOutstandingAmount().Amount;
             var allocateAmt = Math.Min(remainingAmount, outstanding);
 
             allocations.Add(new FeeReceiptAllocation(receiptId, demand.Id, allocateAmt));

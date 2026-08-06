@@ -36,3 +36,19 @@ public enum AdjustmentType
     Fine,
     ManualAdjustment
 }
+
+public enum AcademicSessionStatus
+{
+    Draft,
+    Active,
+    Closed,
+    Archived
+}
+
+public enum FeeStructureStatus
+{
+    Draft,
+    Active,
+    Superseded
+}
+

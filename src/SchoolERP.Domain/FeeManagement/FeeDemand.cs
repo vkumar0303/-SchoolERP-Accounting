@@ -13,8 +13,8 @@ public class FeeDemand : Entity
     public DateOnly DemandDate { get; private set; }
     public DateOnly DueDate { get; private set; }
     
-    public decimal BaseAmount { get; private set; }
-    public decimal AmountPaid { get; private set; }
+    public Money BaseAmount { get; private set; }
+    public Money AmountPaid { get; private set; }
     
     public FeeDemandStatus Status { get; private set; }
 
@@ -23,28 +23,29 @@ public class FeeDemand : Entity
 
     protected FeeDemand() { }
 
-    internal FeeDemand(Guid studentFeeAssignmentId, Guid installmentId, DateOnly demandDate, DateOnly dueDate, decimal baseAmount)
+    internal FeeDemand(Guid studentFeeAssignmentId, Guid installmentId, DateOnly demandDate, DateOnly dueDate, Money baseAmount)
     {
         if (studentFeeAssignmentId == Guid.Empty) throw new DomainException("StudentFeeAssignmentId cannot be empty.");
         if (installmentId == Guid.Empty) throw new DomainException("InstallmentId cannot be empty.");
-        if (baseAmount < 0) throw new DomainException("BaseAmount cannot be negative.");
+        if (baseAmount.Amount < 0) throw new DomainException("BaseAmount cannot be negative.");
 
         StudentFeeAssignmentId = studentFeeAssignmentId;
         InstallmentId = installmentId;
         DemandDate = demandDate;
         DueDate = dueDate;
         BaseAmount = baseAmount;
-        AmountPaid = 0;
+        AmountPaid = Money.Zero(baseAmount.Currency);
         Status = FeeDemandStatus.Draft;
     }
 
-    public decimal GetTotalAmountDue()
+    public Money GetTotalAmountDue()
     {
-        var adjustmentsImpact = _adjustments.Sum(a => a.GetImpactOnDemand());
-        return BaseAmount + adjustmentsImpact;
+        var sumImpacts = _adjustments.Select(a => a.GetImpactOnDemand()).ToList();
+        var totalImpact = sumImpacts.Count > 0 ? sumImpacts.Aggregate((x, y) => x + y) : Money.Zero(BaseAmount.Currency);
+        return BaseAmount + totalImpact;
     }
 
-    public decimal GetOutstandingAmount()
+    public Money GetOutstandingAmount()
     {
         return GetTotalAmountDue() - AmountPaid;
     }
@@ -61,9 +62,9 @@ public class FeeDemand : Entity
         
         // Concessions and Scholarships cannot exceed the outstanding amount
         var impact = adjustment.GetImpactOnDemand();
-        if (impact < 0)
+        if (impact.Amount < 0)
         {
-            var reduction = Math.Abs(impact);
+            var reduction = new Money(Math.Abs(impact.Amount), impact.Currency);
             if (reduction > GetOutstandingAmount())
                 throw new DomainException("Reductions (Concession/Scholarship) cannot exceed the current outstanding amount.");
         }
@@ -73,10 +74,10 @@ public class FeeDemand : Entity
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
-    internal void RecordPayment(decimal amount)
+    internal void RecordPayment(Money amount)
     {
         if (Status == FeeDemandStatus.Cancelled) throw new DomainException("Cannot pay a cancelled demand.");
-        if (amount <= 0) throw new DomainException("Payment amount must be greater than zero.");
+        if (amount.Amount <= 0) throw new DomainException("Payment amount must be greater than zero.");
         
         var outstanding = GetOutstandingAmount();
         if (amount > outstanding) throw new DomainException("Cannot pay more than the outstanding amount on this demand.");
@@ -86,9 +87,9 @@ public class FeeDemand : Entity
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
-    internal void ReversePayment(decimal amount)
+    internal void ReversePayment(Money amount)
     {
-        if (amount <= 0) throw new DomainException("Reversal amount must be greater than zero.");
+        if (amount.Amount <= 0) throw new DomainException("Reversal amount must be greater than zero.");
         if (AmountPaid < amount) throw new DomainException("Cannot reverse more than what has been paid.");
 
         AmountPaid -= amount;
@@ -98,7 +99,7 @@ public class FeeDemand : Entity
 
     public void Cancel()
     {
-        if (Status == FeeDemandStatus.Paid || Status == FeeDemandStatus.PartiallyPaid || AmountPaid > 0)
+        if (Status == FeeDemandStatus.Paid || Status == FeeDemandStatus.PartiallyPaid || AmountPaid.Amount > 0)
             throw new DomainException("Cannot cancel a demand that has payments against it. Reverse the payments first.");
 
         Status = FeeDemandStatus.Cancelled;
@@ -112,17 +113,17 @@ public class FeeDemand : Entity
 
         var outstanding = GetOutstandingAmount();
         
-        if (AmountPaid == 0)
-        {
-            Status = FeeDemandStatus.Generated;
-        }
-        else if (outstanding == 0)
+        if (outstanding.Amount == 0 && AmountPaid.Amount > 0)
         {
             Status = FeeDemandStatus.Paid;
         }
-        else
+        else if (AmountPaid.Amount > 0 && outstanding.Amount > 0)
         {
             Status = FeeDemandStatus.PartiallyPaid;
+        }
+        else if (AmountPaid.Amount == 0 && outstanding.Amount == GetTotalAmountDue().Amount)
+        {
+            Status = FeeDemandStatus.Generated;
         }
     }
 }

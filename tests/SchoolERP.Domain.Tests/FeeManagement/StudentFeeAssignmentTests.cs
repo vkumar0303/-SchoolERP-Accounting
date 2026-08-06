@@ -34,15 +34,15 @@ public class StudentFeeAssignmentTests
         var assignment = new StudentFeeAssignment(_orgId, _sessionId, _studentId, _structureId);
         var instId = Guid.NewGuid();
 
-        assignment.GenerateDemand(instId, new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), 1000m);
+        assignment.GenerateDemand(instId, new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), new Money(1000m));
 
         assignment.Demands.Should().HaveCount(1);
         var demand = assignment.Demands.First();
         demand.InstallmentId.Should().Be(instId);
-        demand.BaseAmount.Should().Be(1000m);
-        demand.AmountPaid.Should().Be(0);
+        demand.BaseAmount.Should().Be(new Money(1000m));
+        demand.AmountPaid.Should().Be(new Money(0m));
         demand.Status.Should().Be(FeeDemandStatus.Generated);
-        demand.GetOutstandingAmount().Should().Be(1000m);
+        demand.GetOutstandingAmount().Should().Be(new Money(1000m));
     }
 
     [Fact]
@@ -51,9 +51,9 @@ public class StudentFeeAssignmentTests
         var assignment = new StudentFeeAssignment(_orgId, _sessionId, _studentId, _structureId);
         var instId = Guid.NewGuid();
 
-        assignment.GenerateDemand(instId, new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), 1000m);
+        assignment.GenerateDemand(instId, new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), new Money(1000m));
         
-        var action = () => assignment.GenerateDemand(instId, new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), 1000m);
+        var action = () => assignment.GenerateDemand(instId, new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), new Money(1000m));
         action.Should().Throw<DomainException>().WithMessage("*active demand for this installment already exists*");
     }
 
@@ -76,14 +76,14 @@ public class StudentFeeAssignmentTests
     public void Demand_AddAdjustment_Concession_ShouldReduceOutstanding()
     {
         var assignment = new StudentFeeAssignment(_orgId, _sessionId, _studentId, _structureId);
-        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), 1000m);
+        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), new Money(1000m));
         var demand = assignment.Demands.First();
 
-        var concession = new Concession(demand.Id, 200m, new DateOnly(2023, 6, 2), "Early bird", "Admin");
+        var concession = new Concession(demand.Id, new Money(200m), new DateOnly(2023, 6, 2), "Early bird", "Admin");
         demand.AddAdjustment(concession);
 
-        demand.GetOutstandingAmount().Should().Be(800m);
-        demand.GetTotalAmountDue().Should().Be(800m);
+        demand.GetOutstandingAmount().Should().Be(new Money(800m));
+        demand.GetTotalAmountDue().Should().Be(new Money(800m));
         demand.Status.Should().Be(FeeDemandStatus.Generated);
     }
 
@@ -91,10 +91,10 @@ public class StudentFeeAssignmentTests
     public void Demand_AddAdjustment_ConcessionExceedingOutstanding_ShouldThrow()
     {
         var assignment = new StudentFeeAssignment(_orgId, _sessionId, _studentId, _structureId);
-        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), 1000m);
+        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), new Money(1000m));
         var demand = assignment.Demands.First();
 
-        var concession = new Concession(demand.Id, 1200m, new DateOnly(2023, 6, 2), "Oversized", "Admin");
+        var concession = new Concession(demand.Id, new Money(1200m), new DateOnly(2023, 6, 2), "Oversized", "Admin");
         
         var action = () => demand.AddAdjustment(concession);
         action.Should().Throw<DomainException>().WithMessage("*cannot exceed the current outstanding amount*");
@@ -104,41 +104,41 @@ public class StudentFeeAssignmentTests
     public void Demand_AddAdjustment_LateFee_ShouldIncreaseOutstanding()
     {
         var assignment = new StudentFeeAssignment(_orgId, _sessionId, _studentId, _structureId);
-        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), 1000m);
+        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), new Money(1000m));
         var demand = assignment.Demands.First();
 
-        var lateFee = new LateFee(demand.Id, 50m, new DateOnly(2023, 6, 20), "Late");
+        var lateFee = new LateFee(demand.Id, new Money(50m), new DateOnly(2023, 6, 20), "Late");
         demand.AddAdjustment(lateFee);
 
-        demand.GetOutstandingAmount().Should().Be(1050m);
+        demand.GetOutstandingAmount().Should().Be(new Money(1050m));
     }
 
     [Fact]
     public void Demand_RecordPayment_ShouldUpdateStatus()
     {
         var assignment = new StudentFeeAssignment(_orgId, _sessionId, _studentId, _structureId);
-        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), 1000m);
+        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), new Money(1000m));
         var demand = assignment.Demands.First();
 
-        demand.RecordPayment(400m);
-        demand.AmountPaid.Should().Be(400m);
+        demand.RecordPayment(new Money(400m));
+        demand.AmountPaid.Should().Be(new Money(400m));
         demand.Status.Should().Be(FeeDemandStatus.PartiallyPaid);
-        demand.GetOutstandingAmount().Should().Be(600m);
+        demand.GetOutstandingAmount().Should().Be(new Money(600m));
 
-        demand.RecordPayment(600m);
-        demand.AmountPaid.Should().Be(1000m);
+        demand.RecordPayment(new Money(600m));
+        demand.AmountPaid.Should().Be(new Money(1000m));
         demand.Status.Should().Be(FeeDemandStatus.Paid);
-        demand.GetOutstandingAmount().Should().Be(0);
+        demand.GetOutstandingAmount().Should().Be(new Money(0m));
     }
 
     [Fact]
     public void Demand_Overpay_ShouldThrow()
     {
         var assignment = new StudentFeeAssignment(_orgId, _sessionId, _studentId, _structureId);
-        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), 1000m);
+        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), new Money(1000m));
         var demand = assignment.Demands.First();
 
-        var action = () => demand.RecordPayment(1100m);
+        var action = () => demand.RecordPayment(new Money(1100m));
         action.Should().Throw<DomainException>().WithMessage("*Cannot pay more than the outstanding amount*");
     }
 
@@ -146,13 +146,13 @@ public class StudentFeeAssignmentTests
     public void Demand_Cancel_ShouldPreventFurtherActions()
     {
         var assignment = new StudentFeeAssignment(_orgId, _sessionId, _studentId, _structureId);
-        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), 1000m);
+        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), new Money(1000m));
         var demand = assignment.Demands.First();
 
         demand.Cancel();
         demand.Status.Should().Be(FeeDemandStatus.Cancelled);
 
-        var action = () => demand.RecordPayment(100m);
+        var action = () => demand.RecordPayment(new Money(100m));
         action.Should().Throw<DomainException>().WithMessage("*Cannot pay a cancelled demand*");
     }
 
@@ -160,10 +160,10 @@ public class StudentFeeAssignmentTests
     public void Demand_Cancel_AfterPayment_ShouldThrow()
     {
         var assignment = new StudentFeeAssignment(_orgId, _sessionId, _studentId, _structureId);
-        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), 1000m);
+        assignment.GenerateDemand(Guid.NewGuid(), new DateOnly(2023, 6, 1), new DateOnly(2023, 6, 15), new Money(1000m));
         var demand = assignment.Demands.First();
 
-        demand.RecordPayment(100m);
+        demand.RecordPayment(new Money(100m));
         
         var action = () => demand.Cancel();
         action.Should().Throw<DomainException>().WithMessage("*Cannot cancel a demand that has payments*");

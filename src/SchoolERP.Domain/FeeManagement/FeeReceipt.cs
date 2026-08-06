@@ -16,8 +16,9 @@ public class FeeReceipt : Entity
     public string ReferenceNumber { get; private set; } // e.g. Cheque No, Transaction ID
     public DateOnly ReceiptDate { get; private set; }
     
-    // Any amount that couldn't be allocated to demands
     public decimal AdvanceGenerated { get; private set; }
+
+    public ReceiptPayment? PaymentDetails { get; private set; }
 
     private readonly List<FeeReceiptAllocation> _allocations = new();
     public IReadOnlyCollection<FeeReceiptAllocation> Allocations => _allocations.AsReadOnly();
@@ -41,6 +42,11 @@ public class FeeReceipt : Entity
         ReceiptDate = receiptDate;
         AdvanceGenerated = 0;
     }
+    
+    public void AddPaymentDetails(string gateway, string bank, string status)
+    {
+        PaymentDetails = new ReceiptPayment(Id, Mode, TotalAmount, ReferenceNumber, gateway, bank, status);
+    }
 
     public void ProcessAllocation(IEnumerable<FeeDemand> demands, IReceiptAllocationStrategy strategy)
     {
@@ -53,7 +59,7 @@ public class FeeReceipt : Entity
         foreach (var alloc in newAllocations)
         {
             var demand = demands.First(d => d.Id == alloc.FeeDemandId);
-            demand.RecordPayment(alloc.AllocatedAmount);
+            demand.RecordPayment(new Money(alloc.AllocatedAmount, demand.BaseAmount.Currency));
             _allocations.Add(alloc);
         }
 
@@ -82,10 +88,34 @@ public class FeeReceipt : Entity
             var demand = demands.FirstOrDefault(d => d.Id == alloc.FeeDemandId);
             if (demand == null) throw new DomainException($"Demand {alloc.FeeDemandId} not found to reverse.");
             
-            demand.ReversePayment(alloc.AllocatedAmount);
+            demand.ReversePayment(new Money(alloc.AllocatedAmount, demand.BaseAmount.Currency));
         }
 
         Status = ReceiptStatus.Reversed;
         UpdatedAt = DateTimeOffset.UtcNow;
+    }
+}
+
+public class ReceiptPayment : Entity
+{
+    public Guid FeeReceiptId { get; private set; }
+    public PaymentMode Mode { get; private set; }
+    public decimal Amount { get; private set; }
+    public string Reference { get; private set; }
+    public string Gateway { get; private set; }
+    public string Bank { get; private set; }
+    public string Status { get; private set; }
+
+    protected ReceiptPayment() { }
+
+    internal ReceiptPayment(Guid feeReceiptId, PaymentMode mode, decimal amount, string reference, string gateway, string bank, string status)
+    {
+        FeeReceiptId = feeReceiptId;
+        Mode = mode;
+        Amount = amount;
+        Reference = reference;
+        Gateway = gateway;
+        Bank = bank;
+        Status = status;
     }
 }

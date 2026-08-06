@@ -21,7 +21,7 @@ public class ReceiptAllocationStrategyTests
     private FeeDemand CreateDemand(DateOnly dueDate, decimal amount)
     {
         var assignment = new StudentFeeAssignment(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
-        assignment.GenerateDemand(Guid.NewGuid(), dueDate.AddDays(-15), dueDate, amount);
+        assignment.GenerateDemand(Guid.NewGuid(), dueDate.AddDays(-15), dueDate, new Money(amount));
         return assignment.Demands.First();
     }
 
@@ -90,7 +90,7 @@ public class ReceiptAllocationStrategyTests
     public void Allocate_DemandWithLateFee_ShouldIncludeLateFeeInOutstanding()
     {
         var demand = CreateDemand(new DateOnly(2023, 6, 1), 1000m);
-        var lateFee = new LateFee(demand.Id, 50m, new DateOnly(2023, 6, 20), "Late");
+        var lateFee = new LateFee(demand.Id, new Money(50m), new DateOnly(2023, 6, 20), "Late");
         demand.AddAdjustment(lateFee);
         // Total Outstanding is now 1050
 
