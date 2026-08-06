@@ -9,6 +9,7 @@ using SchoolERP.Application.Queries.Accounting.ProfitAndLoss;
 using SchoolERP.Domain.Accounting;
 using SchoolERP.Domain.Shared;
 using SchoolERP.Infrastructure.Persistence;
+using SchoolERP.Application.Queries.Accounting;
 
 namespace SchoolERP.Infrastructure.Queries.Accounting;
 
@@ -115,9 +116,6 @@ public class ProfitAndLossReader : IProfitAndLossReader
                 : periodDebits - periodCredits;
 
             decimal signedBalance = periodDebits - periodCredits; // Standard signed balance
-            var balanceSide = signedBalance > 0 ? AccountingBalanceSide.Debit 
-                            : signedBalance < 0 ? AccountingBalanceSide.Credit 
-                            : AccountingBalanceSide.Zero;
 
             accountDtos.Add(new ProfitAndLossAccountDto
             {
@@ -129,7 +127,7 @@ public class ProfitAndLossReader : IProfitAndLossReader
                 PeriodDebits = periodDebits,
                 PeriodCredits = periodCredits,
                 Contribution = contribution,
-                Balance = new AccountingBalanceDto(Math.Abs(signedBalance), balanceSide)
+                Balance = AccountingBalanceHelper.ConvertToBalanceDto(signedBalance)
             });
         }
 

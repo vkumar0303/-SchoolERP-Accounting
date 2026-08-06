@@ -18,11 +18,12 @@ The engine ships with highly optimized, `O(L)` SQL-side aggregation read models,
 1. **General Ledger (Ledger Statement)**: Highly detailed line-level breakdown of all ledger movements.
 2. **Trial Balance**: Extremely fast set-based calculation of opening, periodic movement, and closing balances across all accounts.
 3. **Profit & Loss Statement**: An accurate, temporally bounded hierarchical representation of Income and Expense recognized across periods, calculating exact Net Profit/Loss.
+4. **Balance Sheet**: A robust, point-in-time financial position overview (`Assets = Liabilities + Equity`) that seamlessly ingests synthetic 'Current Year Profit' independently of P&L.
 
 ## Engineering Quality
 
-* Over 230 automated tests (Domain, Application, and Integration) ensuring correctness.
+* Over 240 automated tests (Domain, Application, and Integration) ensuring correctness.
 * Entity Framework Core optimistic locking (`RowVersion`) integrated natively to block phantom updates.
 * Explicit defense against abnormal ledger balances (e.g., net debit Income).
 
-**Ready for the next phase: Balance Sheet construction (Task 2.14).**
+**Ready for the next phase: Year-End Closing and Legacy Data Migration (Tasks 2.15+).**

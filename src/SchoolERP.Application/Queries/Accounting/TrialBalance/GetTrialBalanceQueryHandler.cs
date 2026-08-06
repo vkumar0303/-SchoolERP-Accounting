@@ -35,9 +35,9 @@ public class GetTrialBalanceQueryHandler
                 (data.OpeningSigned + data.PeriodDebits - data.PeriodCredits) != 0)
             .Select(data =>
             {
-                var openingBalance = GetLedgerStatementQueryHandler.ConvertToBalanceDto(data.OpeningSigned);
+                var openingBalance = AccountingBalanceHelper.ConvertToBalanceDto(data.OpeningSigned);
                 var closingSigned = data.OpeningSigned + data.PeriodDebits - data.PeriodCredits;
-                var closingBalance = GetLedgerStatementQueryHandler.ConvertToBalanceDto(closingSigned);
+                var closingBalance = AccountingBalanceHelper.ConvertToBalanceDto(closingSigned);
 
                 return new TrialBalanceRowDto
                 {

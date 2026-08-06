@@ -54,7 +54,7 @@ public class GetLedgerStatementQueryHandler
                 CreditAmount = txn.CreditAmount,
                 IsReversal = txn.IsReversal,
                 ReversalOfJournalEntryId = txn.ReversalOfJournalEntryId,
-                Balance = ConvertToBalanceDto(runningSigned)
+                Balance = AccountingBalanceHelper.ConvertToBalanceDto(runningSigned)
             });
         }
 
@@ -79,27 +79,11 @@ public class GetLedgerStatementQueryHandler
             FromDate = query.FromDate,
             ToDate = query.ToDate,
             BranchId = query.BranchId,
-            OpeningBalance = ConvertToBalanceDto(openingSigned),
+            OpeningBalance = AccountingBalanceHelper.ConvertToBalanceDto(openingSigned),
             TotalDebits = data.TotalDebits,
             TotalCredits = data.TotalCredits,
-            ClosingBalance = ConvertToBalanceDto(closingSigned),
+            ClosingBalance = AccountingBalanceHelper.ConvertToBalanceDto(closingSigned),
             Transactions = transactionDtos
         };
-    }
-
-    public static AccountingBalanceDto ConvertToBalanceDto(decimal signedAmount)
-    {
-        if (signedAmount > 0)
-        {
-            return new AccountingBalanceDto(signedAmount, AccountingBalanceSide.Debit);
-        }
-        else if (signedAmount < 0)
-        {
-            return new AccountingBalanceDto(Math.Abs(signedAmount), AccountingBalanceSide.Credit);
-        }
-        else
-        {
-            return new AccountingBalanceDto(0m, AccountingBalanceSide.Zero);
-        }
     }
 }
