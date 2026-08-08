@@ -6,7 +6,7 @@ namespace SchoolERP.Application.FeeManagement.DTOs;
 public record SettlementReversalInstruction(
     Guid CorrelationId,
     Guid OriginalSettlementId,
-    decimal ReversalAmount,
+    decimal Amount,
     string PaymentMethodType,
     string PaymentReference,
     DateTimeOffset TransactionDate,
@@ -15,6 +15,6 @@ public record SettlementReversalInstruction(
 
 public record ReversalAllocationInstruction(
     Guid FeeDemandId,
-    decimal ReversalAmount,
+    decimal Amount,
     string AccountMappingCode
 );

@@ -230,6 +230,9 @@ public class FinancialSettlement : Entity
         ReversalReason reason,
         Guid generatedByUserId)
     {
+        if (original.Status == SettlementStatus.Reversed)
+            throw new DomainException("Settlement already reversed");
+
         if (original.Status != SettlementStatus.Posted && original.Status != SettlementStatus.Archived)
             throw new DomainException("Only posted or archived settlements can be reversed.");
 

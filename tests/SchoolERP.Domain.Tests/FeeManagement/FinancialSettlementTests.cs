@@ -134,4 +134,75 @@ public class FinancialSettlementTests
         var action = () => settlement.CompleteSettlement("RCPT-001", DateOnly.FromDateTime(DateTime.UtcNow));
         action.Should().Throw<DomainException>().WithMessage("*Cannot complete settlement from state Validated*");
     }
+    [Fact]
+    public void CreateReversal_ValidPostedSettlement_ShouldCreateNegativeSettlement()
+    {
+        var payment = new CashPayment(1000m, DateTimeOffset.UtcNow);
+        var original = new FinancialSettlement(_orgId, _studentId, _sessionId, _requestId, SettlementType.FeePayment, payment, Guid.NewGuid());
+        original.ValidateSettlement();
+        original.Allocate(new List<FeeDemand>(), new FifoAllocationStrategy());
+        original.CompleteSettlement("RCPT-001", DateOnly.FromDateTime(DateTime.UtcNow));
+        original.MarkPostingPending();
+        original.MarkPosted();
+
+        var negativePayment = new CashPayment(-1000m, DateTimeOffset.UtcNow);
+        var reversal = FinancialSettlement.CreateReversal(original, Guid.NewGuid(), negativePayment, ReversalReason.CancellationRequest, Guid.NewGuid());
+
+        reversal.IsReversal.Should().BeTrue();
+        reversal.PaymentMethod.Amount.Should().Be(-1000m);
+        reversal.OriginalSettlementId.Should().Be(original.Id);
+        
+        // original + reversal = 0
+        (original.PaymentMethod.Amount + reversal.PaymentMethod.Amount).Should().Be(0m);
+    }
+
+    [Fact]
+    public void CreateReversal_UnpostedSettlement_ShouldThrow()
+    {
+        var payment = new CashPayment(1000m, DateTimeOffset.UtcNow);
+        var original = new FinancialSettlement(_orgId, _studentId, _sessionId, _requestId, SettlementType.FeePayment, payment, Guid.NewGuid());
+        original.ValidateSettlement();
+
+        var negativePayment = new CashPayment(-1000m, DateTimeOffset.UtcNow);
+        var action = () => FinancialSettlement.CreateReversal(original, Guid.NewGuid(), negativePayment, ReversalReason.CancellationRequest, Guid.NewGuid());
+        
+        action.Should().Throw<DomainException>().WithMessage("*Only posted or archived settlements can be reversed.*");
+    }
+
+    [Fact]
+    public void CreateReversal_AlreadyReversedSettlement_ShouldThrow()
+    {
+        var payment = new CashPayment(1000m, DateTimeOffset.UtcNow);
+        var original = new FinancialSettlement(_orgId, _studentId, _sessionId, _requestId, SettlementType.FeePayment, payment, Guid.NewGuid());
+        original.ValidateSettlement();
+        original.Allocate(new List<FeeDemand>(), new FifoAllocationStrategy());
+        original.CompleteSettlement("RCPT-001", DateOnly.FromDateTime(DateTime.UtcNow));
+        original.MarkPostingPending();
+        original.MarkPosted();
+
+        // Mark it as reversed
+        original.MarkReversed(ReversalReason.CancellationRequest, Guid.NewGuid());
+
+        var negativePayment = new CashPayment(-1000m, DateTimeOffset.UtcNow);
+        var action = () => FinancialSettlement.CreateReversal(original, Guid.NewGuid(), negativePayment, ReversalReason.CancellationRequest, Guid.NewGuid());
+        
+        action.Should().Throw<DomainException>().WithMessage("*Settlement already reversed*");
+    }
+
+    [Fact]
+    public void CreateReversal_PositiveAmount_ShouldThrow()
+    {
+        var payment = new CashPayment(1000m, DateTimeOffset.UtcNow);
+        var original = new FinancialSettlement(_orgId, _studentId, _sessionId, _requestId, SettlementType.FeePayment, payment, Guid.NewGuid());
+        original.ValidateSettlement();
+        original.Allocate(new List<FeeDemand>(), new FifoAllocationStrategy());
+        original.CompleteSettlement("RCPT-001", DateOnly.FromDateTime(DateTime.UtcNow));
+        original.MarkPostingPending();
+        original.MarkPosted();
+
+        var positivePayment = new CashPayment(1000m, DateTimeOffset.UtcNow);
+        var action = () => FinancialSettlement.CreateReversal(original, Guid.NewGuid(), positivePayment, ReversalReason.CancellationRequest, Guid.NewGuid());
+        
+        action.Should().Throw<DomainException>().WithMessage("*Reversal payment method must have a negative amount.*");
+    }
 }
