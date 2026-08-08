@@ -153,11 +153,27 @@ public class SchoolErpDbContext : DbContext, IAccountingDbContext, IFeeManagemen
         return settlement;
     }
 
+    public async Task<List<FinancialSettlement>> GetFinancialSettlementsByOriginalIdAsync(Guid originalSettlementId, CancellationToken cancellationToken = default)
+    {
+        var settlements = await FinancialSettlements.Where(x => x.OriginalSettlementId == originalSettlementId).ToListAsync(cancellationToken);
+        foreach (var settlement in settlements)
+        {
+            await Entry(settlement).Collection(s => s.Allocations).LoadAsync(cancellationToken);
+            await Entry(settlement).Reference(s => s.Receipt).LoadAsync(cancellationToken);
+        }
+        return settlements;
+    }
+
     public Task<ReceiptNumberSequence?> GetReceiptNumberSequenceAsync(Guid organizationId, Guid academicSessionId, CancellationToken cancellationToken = default)
     {
         return ReceiptNumberSequences.SingleOrDefaultAsync(
             x => x.OrganizationId == organizationId && x.AcademicSessionId == academicSessionId, 
             cancellationToken);
+    }
+
+    public Task<List<FeeDemand>> GetFeeDemandsByIdsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        return FeeDemands.Where(x => ids.Contains(x.Id)).ToListAsync(cancellationToken);
     }
 
     public void AddStudentFeeAssignment(StudentFeeAssignment assignment) => StudentFeeAssignments.Add(assignment);

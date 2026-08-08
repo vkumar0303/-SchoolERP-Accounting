@@ -11,11 +11,12 @@ public class FeeReceiptAllocation : Entity
 
     protected FeeReceiptAllocation() { }
 
-    internal FeeReceiptAllocation(Guid financialSettlementId, Guid feeDemandId, decimal allocatedAmount)
+    internal FeeReceiptAllocation(Guid financialSettlementId, Guid feeDemandId, decimal allocatedAmount, bool isReversal = false)
     {
         if (financialSettlementId == Guid.Empty) throw new DomainException("FinancialSettlementId cannot be empty.");
         if (feeDemandId == Guid.Empty) throw new DomainException("FeeDemandId cannot be empty.");
-        if (allocatedAmount <= 0) throw new DomainException("Allocated amount must be greater than zero.");
+        if (!isReversal && allocatedAmount <= 0) throw new DomainException("Allocated amount must be greater than zero.");
+        if (isReversal && allocatedAmount >= 0) throw new DomainException("Reversal allocated amount must be negative.");
 
         FinancialSettlementId = financialSettlementId;
         FeeDemandId = feeDemandId;

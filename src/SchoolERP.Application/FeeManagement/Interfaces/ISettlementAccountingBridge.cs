@@ -7,4 +7,5 @@ namespace SchoolERP.Application.FeeManagement.Interfaces;
 public interface ISettlementAccountingBridge
 {
     Task PostSettlementAsync(SettlementPostingInstruction instruction, CancellationToken cancellationToken = default);
+    Task PostReversalAsync(SettlementReversalInstruction instruction, CancellationToken cancellationToken = default);
 }

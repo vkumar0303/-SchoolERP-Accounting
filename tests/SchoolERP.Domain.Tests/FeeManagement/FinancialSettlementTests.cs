@@ -79,7 +79,7 @@ public class FinancialSettlementTests
         demand.Status.Should().Be(FeeDemandStatus.Paid);
 
         // Reverse
-        settlement.VoidSettlement(new[] { demand });
+        settlement.VoidSettlement(new List<FeeDemand> { demand }, ReversalReason.CancellationRequest);
 
         settlement.Status.Should().Be(SettlementStatus.Voided);
         demand.AmountPaid.Should().Be(new Money(0m));

@@ -26,6 +26,12 @@ public class CreateSettlementCommandHandler
         var existingSettlement = await _context.GetFinancialSettlementByRequestIdAsync(request.SettlementRequestId, cancellationToken);
         if (existingSettlement != null)
         {
+            // If the payload is different (e.g. amount or type), reject it as a conflict
+            if (existingSettlement.Type.ToString() != request.SettlementType || 
+                existingSettlement.PaymentMethod.Amount != request.PaymentAmount)
+            {
+                throw new InvalidOperationException("A settlement request with the same ID but a different payload was detected (Replay attack).");
+            }
             return existingSettlement.Id; // Already processed
         }
 

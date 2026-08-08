@@ -29,7 +29,8 @@ public enum SettlementStatus
     PostingPending,
     Posted,
     Archived,
-    Voided
+    Voided,
+    Reversed
 }
 
 public enum SettlementType

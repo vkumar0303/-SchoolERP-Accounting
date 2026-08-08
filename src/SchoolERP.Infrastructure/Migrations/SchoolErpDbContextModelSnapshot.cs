@@ -970,7 +970,13 @@ namespace SchoolERP.Infrastructure.Migrations
                     b.Property<Guid>("GeneratedByUserId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("IsReversal")
+                        .HasColumnType("bit");
+
                     b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("OriginalSettlementId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("PaymentMethod")
@@ -1401,6 +1407,31 @@ namespace SchoolERP.Infrastructure.Migrations
                                 .HasForeignKey("FinancialSettlementId");
                         });
 
+                    b.OwnsOne("SchoolERP.Domain.FeeManagement.ReversalReason", "ReversalReason", b1 =>
+                        {
+                            b1.Property<Guid>("FinancialSettlementId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<string>("Code")
+                                .IsRequired()
+                                .HasMaxLength(10)
+                                .HasColumnType("nvarchar(10)")
+                                .HasColumnName("ReversalReasonCode");
+
+                            b1.Property<string>("Description")
+                                .IsRequired()
+                                .HasMaxLength(255)
+                                .HasColumnType("nvarchar(255)")
+                                .HasColumnName("ReversalReasonDescription");
+
+                            b1.HasKey("FinancialSettlementId");
+
+                            b1.ToTable("FinancialSettlements", "fee");
+
+                            b1.WithOwner()
+                                .HasForeignKey("FinancialSettlementId");
+                        });
+
                     b.OwnsOne("SchoolERP.Domain.FeeManagement.FeeReceipt", "Receipt", b1 =>
                         {
                             b1.Property<Guid>("Id")
@@ -1434,6 +1465,8 @@ namespace SchoolERP.Infrastructure.Migrations
                     b.Navigation("Allocations");
 
                     b.Navigation("Receipt");
+
+                    b.Navigation("ReversalReason");
                 });
 
             modelBuilder.Entity("SchoolERP.Domain.FeeManagement.Installment", b =>

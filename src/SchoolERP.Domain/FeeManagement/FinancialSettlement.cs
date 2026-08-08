@@ -23,6 +23,10 @@ public class FinancialSettlement : Entity
     public SettlementType Type { get; private set; }
     public SettlementStatus Status { get; private set; }
 
+    public bool IsReversal { get; private set; }
+    public Guid? OriginalSettlementId { get; private set; }
+    public ReversalReason? ReversalReason { get; private set; }
+
     public PaymentMethod PaymentMethod { get; private set; }
     public FeeReceipt? Receipt { get; private set; }
 
@@ -62,6 +66,7 @@ public class FinancialSettlement : Entity
 
         SettlementVersion = 1;
         Status = SettlementStatus.Draft;
+        IsReversal = false;
         
         AddDomainEvent(new SettlementCreatedEvent(Id));
     }
@@ -91,6 +96,45 @@ public class FinancialSettlement : Entity
             var demand = outstandingDemands.First(d => d.Id == alloc.FeeDemandId);
             demand.RecordPayment(new Money(alloc.AllocatedAmount, demand.BaseAmount.Currency));
             _allocations.Add(alloc);
+        }
+
+        Status = SettlementStatus.Allocated;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void AllocateReversal(IEnumerable<FeeDemand> demands, IEnumerable<FeeReceiptAllocation> originalAllocations)
+    {
+        if (Status != SettlementStatus.Validated)
+            throw new DomainException($"Cannot allocate reversal from state {Status}");
+
+        foreach (var originalAlloc in originalAllocations)
+        {
+            var demand = demands.First(d => d.Id == originalAlloc.FeeDemandId);
+            demand.ReversePayment(new Money(originalAlloc.AllocatedAmount, demand.BaseAmount.Currency));
+            _allocations.Add(new FeeReceiptAllocation(Id, demand.Id, -originalAlloc.AllocatedAmount, true));
+        }
+
+        Status = SettlementStatus.Allocated;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void AllocateRefund(IEnumerable<FeeDemand> demands, decimal refundAmount, IEnumerable<FeeReceiptAllocation> originalAllocations)
+    {
+        if (Status != SettlementStatus.Validated)
+            throw new DomainException($"Cannot allocate refund from state {Status}");
+
+        var remainingRefund = refundAmount;
+        foreach (var originalAlloc in originalAllocations.OrderByDescending(a => a.Id))
+        {
+            if (remainingRefund <= 0) break;
+
+            var refundAllocAmount = Math.Min(remainingRefund, originalAlloc.AllocatedAmount);
+            var demand = demands.First(d => d.Id == originalAlloc.FeeDemandId);
+            
+            demand.ReversePayment(new Money(refundAllocAmount, demand.BaseAmount.Currency));
+            _allocations.Add(new FeeReceiptAllocation(Id, demand.Id, -refundAllocAmount, true));
+
+            remainingRefund -= refundAllocAmount;
         }
 
         Status = SettlementStatus.Allocated;
@@ -141,7 +185,7 @@ public class FinancialSettlement : Entity
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
-    public void VoidSettlement(IEnumerable<FeeDemand> demands)
+    public void VoidSettlement(IEnumerable<FeeDemand> demands, ReversalReason reason)
     {
         if (Status == SettlementStatus.Archived)
             throw new DomainException("Cannot void an archived settlement.");
@@ -160,8 +204,55 @@ public class FinancialSettlement : Entity
         }
 
         Status = SettlementStatus.Voided;
+        ReversalReason = reason ?? throw new DomainException("Reason is required for voiding.");
         UpdatedAt = DateTimeOffset.UtcNow;
 
         AddDomainEvent(new SettlementVoidedEvent(Id));
+    }
+
+    public void MarkReversed(ReversalReason reason, Guid reversalSettlementId)
+    {
+        if (Status != SettlementStatus.Posted)
+            throw new DomainException($"Cannot mark reversed from state {Status}. Only posted settlements can be reversed.");
+
+        Status = SettlementStatus.Reversed;
+        ReversalReason = reason ?? throw new DomainException("Reason is required for reversal.");
+        UpdatedAt = DateTimeOffset.UtcNow;
+
+        AddDomainEvent(new SettlementReversedEvent(Id, reversalSettlementId));
+    }
+
+    // Factory method for Reversal Settlements
+    public static FinancialSettlement CreateReversal(
+        FinancialSettlement original, 
+        Guid newRequestId, 
+        PaymentMethod negativePaymentMethod, 
+        ReversalReason reason,
+        Guid generatedByUserId)
+    {
+        if (original.Status != SettlementStatus.Posted && original.Status != SettlementStatus.Archived)
+            throw new DomainException("Only posted or archived settlements can be reversed.");
+
+        if (negativePaymentMethod.Amount >= 0)
+            throw new DomainException("Reversal payment method must have a negative amount.");
+
+        var reversal = new FinancialSettlement(
+            original.OrganizationId,
+            original.StudentId,
+            original.AcademicSessionId,
+            newRequestId,
+            SettlementType.Refund,
+            negativePaymentMethod,
+            generatedByUserId,
+            "ReversalEngine",
+            original.SourceSystem,
+            original.ExternalReference)
+        {
+            IsReversal = true,
+            OriginalSettlementId = original.Id,
+            ReversalReason = reason
+        };
+
+        return reversal;
     }
 }

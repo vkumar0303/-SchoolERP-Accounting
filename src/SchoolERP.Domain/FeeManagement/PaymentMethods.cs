@@ -22,7 +22,7 @@ public record CashPayment(decimal Amount, DateTimeOffset Date) : PaymentMethod(A
 {
     public override void Validate()
     {
-        if (Amount <= 0) throw new DomainException("Cash amount must be positive.");
+        if (Amount == 0) throw new DomainException("Cash amount cannot be zero.");
     }
 
     public override bool CanBePosted() => true;
@@ -35,7 +35,7 @@ public record ChequePayment(decimal Amount, DateTimeOffset Date, string ChequeNu
 {
     public override void Validate()
     {
-        if (Amount <= 0) throw new DomainException("Cheque amount must be positive.");
+        if (Amount == 0) throw new DomainException("Cheque amount cannot be zero.");
         if (string.IsNullOrWhiteSpace(ChequeNumber)) throw new DomainException("Cheque number is required.");
         if (string.IsNullOrWhiteSpace(BankName)) throw new DomainException("Bank name is required.");
     }
@@ -52,7 +52,7 @@ public record UPIPayment(decimal Amount, DateTimeOffset Date, string Transaction
 {
     public override void Validate()
     {
-        if (Amount <= 0) throw new DomainException("UPI amount must be positive.");
+        if (Amount == 0) throw new DomainException("UPI amount cannot be zero.");
         if (string.IsNullOrWhiteSpace(TransactionId)) throw new DomainException("UPI Transaction ID is required.");
     }
 
@@ -66,7 +66,7 @@ public record BankTransferPayment(decimal Amount, DateTimeOffset Date, string Re
 {
     public override void Validate()
     {
-        if (Amount <= 0) throw new DomainException("Transfer amount must be positive.");
+        if (Amount == 0) throw new DomainException("Transfer amount cannot be zero.");
         if (string.IsNullOrWhiteSpace(ReferenceNumber)) throw new DomainException("Reference number is required.");
     }
 
@@ -80,7 +80,7 @@ public record CardPayment(decimal Amount, DateTimeOffset Date, string Authorizat
 {
     public override void Validate()
     {
-        if (Amount <= 0) throw new DomainException("Card amount must be positive.");
+        if (Amount == 0) throw new DomainException("Card amount cannot be zero.");
         if (string.IsNullOrWhiteSpace(AuthorizationCode)) throw new DomainException("Authorization code is required.");
     }
 

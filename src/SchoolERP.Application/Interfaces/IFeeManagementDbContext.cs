@@ -14,9 +14,11 @@ public interface IFeeManagementDbContext
     Task<FeeDemandNumberSequence?> GetFeeDemandNumberSequenceAsync(Guid organizationId, Guid academicSessionId, CancellationToken cancellationToken = default);
     Task<FinancialSettlement?> GetFinancialSettlementAsync(Guid id, CancellationToken cancellationToken = default);
     Task<FinancialSettlement?> GetFinancialSettlementByRequestIdAsync(Guid requestId, CancellationToken cancellationToken = default);
+    Task<List<FinancialSettlement>> GetFinancialSettlementsByOriginalIdAsync(Guid originalSettlementId, CancellationToken cancellationToken = default);
     Task<ReceiptNumberSequence?> GetReceiptNumberSequenceAsync(Guid organizationId, Guid academicSessionId, CancellationToken cancellationToken = default);
 
-
+    Task<List<FeeDemand>> GetFeeDemandsByIdsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default);
+    
     void AddAcademicSession(AcademicSession session);
     void AddFeeHead(FeeHead feeHead);
     void AddFeeStructure(FeeStructure feeStructure);

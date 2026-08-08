@@ -20,6 +20,12 @@ public class FinancialSettlementConfiguration : IEntityTypeConfiguration<Financi
         builder.Property(x => x.SourceSystem).HasMaxLength(50);
         builder.Property(x => x.ExternalReference).HasMaxLength(100);
 
+        builder.OwnsOne(x => x.ReversalReason, rr =>
+        {
+            rr.Property(x => x.Code).HasColumnName("ReversalReasonCode").HasMaxLength(10);
+            rr.Property(x => x.Description).HasColumnName("ReversalReasonDescription").HasMaxLength(255);
+        });
+
         // JSON serialization for PaymentMethod
         // JSON serialization for PaymentMethod using ValueConverter
         builder.Property(x => x.PaymentMethod)

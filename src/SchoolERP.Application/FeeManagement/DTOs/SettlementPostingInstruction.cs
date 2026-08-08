@@ -9,14 +9,14 @@ public record SettlementPostingInstruction
     public Guid AcademicSessionId { get; init; }
     public Guid CorrelationId { get; init; } // Equals SettlementRequestId
     public Guid FinancialSettlementId { get; init; }
-    public string ReceiptNumber { get; init; }
+    public required string ReceiptNumber { get; init; }
     public Guid StudentId { get; init; }
     public decimal TotalAmount { get; init; }
     public decimal AdvanceAmount { get; init; }
     public decimal AllocatedAmount { get; init; }
     
-    public string PaymentMethodType { get; init; }
-    public string PaymentReference { get; init; }
+    public required string PaymentMethodType { get; init; }
+    public required string PaymentReference { get; init; }
     
     // In a real system, you might include the list of specific demands,
     // but the accounting bridge will map to generic Fee Income / Receivable / Cash accounts.

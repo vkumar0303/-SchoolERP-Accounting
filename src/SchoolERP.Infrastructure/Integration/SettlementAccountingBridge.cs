@@ -29,4 +29,13 @@ public class SettlementAccountingBridge : ISettlementAccountingBridge
 
         return Task.CompletedTask;
     }
+
+    public Task PostReversalAsync(SettlementReversalInstruction instruction, CancellationToken cancellationToken = default)
+    {
+        // 1. Convert SettlementReversalInstruction to AccountingPostingRequest
+        // 2. Call Accounting Engine Application service to post mirror journal entry (with negative amounts or opposite DR/CR)
+        
+        // Simulating the boundary
+        return Task.CompletedTask;
+    }
 }
