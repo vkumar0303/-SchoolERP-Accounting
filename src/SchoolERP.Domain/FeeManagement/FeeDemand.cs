@@ -96,7 +96,7 @@ public class FeeDemand : Entity
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
-    internal void RecordPayment(Money amount)
+    public void RecordPayment(Money amount)
     {
         if (Status == FeeDemandStatus.Cancelled) throw new DomainException("Cannot pay a cancelled demand.");
         if (amount.Amount <= 0) throw new DomainException("Payment amount must be greater than zero.");
@@ -109,7 +109,7 @@ public class FeeDemand : Entity
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
-    internal void ReversePayment(Money amount)
+    public void ReversePayment(Money amount)
     {
         if (amount.Amount <= 0) throw new DomainException("Reversal amount must be greater than zero.");
         if (AmountPaid < amount) throw new DomainException("Cannot reverse more than what has been paid.");

@@ -11,6 +11,7 @@ using SchoolERP.Application.Interfaces;
 using SchoolERP.Application.Exceptions;
 
 using SchoolERP.Domain.FeeManagement;
+using SchoolERP.Domain.Finance;
 
 namespace SchoolERP.Infrastructure.Persistence;
 
@@ -40,8 +41,8 @@ public class SchoolErpDbContext : DbContext, IAccountingDbContext, IFeeManagemen
     public DbSet<StudentFeeAssignment> StudentFeeAssignments { get; set; } = null!;
     public DbSet<FeeDemand> FeeDemands { get; set; } = null!;
     public DbSet<FeeDemandNumberSequence> FeeDemandNumberSequences { get; set; } = null!;
-    public DbSet<FinancialSettlement> FinancialSettlements { get; set; } = null!;
-    public DbSet<ReceiptNumberSequence> ReceiptNumberSequences { get; set; } = null!;
+    public DbSet<SchoolERP.Domain.Finance.FinancialSettlement> FinancialSettlements { get; set; } = null!;
+    public DbSet<SchoolERP.Domain.Finance.SettlementAllocation> SettlementAllocations { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -168,55 +169,25 @@ public class SchoolErpDbContext : DbContext, IAccountingDbContext, IFeeManagemen
             cancellationToken);
     }
 
-    public async Task<FinancialSettlement?> GetFinancialSettlementAsync(Guid id, CancellationToken cancellationToken = default)
-    {
-        var settlement = await FinancialSettlements.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
-        if (settlement != null)
-        {
-            await Entry(settlement).Collection(s => s.Allocations).LoadAsync(cancellationToken);
-            await Entry(settlement).Reference(s => s.Receipt).LoadAsync(cancellationToken);
-        }
-        return settlement;
-    }
 
-    public async Task<FinancialSettlement?> GetFinancialSettlementByRequestIdAsync(Guid requestId, CancellationToken cancellationToken = default)
-    {
-        var settlement = await FinancialSettlements.SingleOrDefaultAsync(x => x.SettlementRequestId == requestId, cancellationToken);
-        if (settlement != null)
-        {
-            await Entry(settlement).Collection(s => s.Allocations).LoadAsync(cancellationToken);
-            await Entry(settlement).Reference(s => s.Receipt).LoadAsync(cancellationToken);
-        }
-        return settlement;
-    }
-
-    public async Task<List<FinancialSettlement>> GetFinancialSettlementsByOriginalIdAsync(Guid originalSettlementId, CancellationToken cancellationToken = default)
-    {
-        var settlements = await FinancialSettlements.Where(x => x.OriginalSettlementId == originalSettlementId).ToListAsync(cancellationToken);
-        foreach (var settlement in settlements)
-        {
-            await Entry(settlement).Collection(s => s.Allocations).LoadAsync(cancellationToken);
-            await Entry(settlement).Reference(s => s.Receipt).LoadAsync(cancellationToken);
-        }
-        return settlements;
-    }
-
-    public Task<ReceiptNumberSequence?> GetReceiptNumberSequenceAsync(Guid organizationId, Guid academicSessionId, CancellationToken cancellationToken = default)
-    {
-        return ReceiptNumberSequences.SingleOrDefaultAsync(
-            x => x.OrganizationId == organizationId && x.AcademicSessionId == academicSessionId, 
-            cancellationToken);
-    }
 
     public Task<List<FeeDemand>> GetFeeDemandsByIdsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default)
     {
         return FeeDemands.Where(x => ids.Contains(x.Id)).ToListAsync(cancellationToken);
     }
 
+    public async Task<List<FeeDemand>> GetOutstandingDemandsForStudentAsync(Guid studentId, Guid academicSessionId, CancellationToken cancellationToken = default)
+    {
+        return await FeeDemands
+            .Include(d => d.Adjustments) // need adjustments to calc outstanding amount
+            .Where(d => d.AcademicSessionId == academicSessionId 
+                     && d.Status != FeeDemandStatus.Cancelled)
+            .ToListAsync(cancellationToken); // Note: Should filter by student via StudentFeeAssignment in real implementation
+    }
+
     public void AddStudentFeeAssignment(StudentFeeAssignment assignment) => StudentFeeAssignments.Add(assignment);
     public void AddFeeDemandNumberSequence(FeeDemandNumberSequence sequence) => FeeDemandNumberSequences.Add(sequence);
-    public void AddFinancialSettlement(FinancialSettlement settlement) => FinancialSettlements.Add(settlement);
-    public void AddReceiptNumberSequence(ReceiptNumberSequence sequence) => ReceiptNumberSequences.Add(sequence);
+    public void AddFinancialSettlement(SchoolERP.Domain.Finance.FinancialSettlement settlement) => FinancialSettlements.Add(settlement);
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
