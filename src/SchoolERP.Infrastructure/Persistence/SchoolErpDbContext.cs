@@ -29,6 +29,8 @@ public class SchoolErpDbContext : DbContext, IAccountingDbContext, IFeeManagemen
     public DbSet<Voucher> Vouchers { get; set; } = null!;
     public DbSet<JournalEntry> JournalEntries { get; set; } = null!;
     public DbSet<JournalEntryLine> JournalEntryLines { get; set; } = null!;
+    public DbSet<LedgerPosting> LedgerPostings { get; set; } = null!;
+    public DbSet<AccountingAuditLog> AccountingAuditLogs { get; set; } = null!;
     public DbSet<VoucherNumberSequence> VoucherNumberSequences { get; set; } = null!;
 
     public DbSet<AcademicSession> AcademicSessions { get; set; } = null!;
@@ -69,6 +71,16 @@ public class SchoolErpDbContext : DbContext, IAccountingDbContext, IFeeManagemen
         return journal;
     }
 
+    public async Task<JournalEntry?> GetJournalEntryByIdAsync(Guid journalEntryId, CancellationToken cancellationToken = default)
+    {
+        var journal = await JournalEntries.SingleOrDefaultAsync(j => j.Id == journalEntryId, cancellationToken);
+        if (journal != null)
+        {
+            await JournalEntryLines.Where(l => l.JournalEntryId == journal.Id).LoadAsync(cancellationToken);
+        }
+        return journal;
+    }
+
     public Task<FinancialYear?> GetFinancialYearAsync(Guid financialYearId, CancellationToken cancellationToken = default)
     {
         return FinancialYears.SingleOrDefaultAsync(fy => fy.Id == financialYearId, cancellationToken);
@@ -84,9 +96,26 @@ public class SchoolErpDbContext : DbContext, IAccountingDbContext, IFeeManagemen
         return LedgerAccounts.Where(l => ledgerAccountIds.Contains(l.Id)).ToListAsync(cancellationToken);
     }
 
+    public async Task<List<LedgerPosting>> GetLedgerPostingsAsync(Guid accountId, DateTimeOffset? startDate, DateTimeOffset? endDate, CancellationToken cancellationToken = default)
+    {
+        var q = LedgerPostings.AsNoTracking().Where(lp => lp.AccountId == accountId);
+
+        if (startDate.HasValue)
+            q = q.Where(lp => lp.PostingDate >= startDate.Value);
+            
+        if (endDate.HasValue)
+            q = q.Where(lp => lp.PostingDate <= endDate.Value);
+
+        return await q.OrderBy(lp => lp.PostingDate).ToListAsync(cancellationToken);
+    }
+
     public void AddVoucher(Voucher voucher) => Vouchers.Add(voucher);
 
     public void AddJournalEntry(JournalEntry journalEntry) => JournalEntries.Add(journalEntry);
+    
+    public void AddLedgerPostings(IEnumerable<LedgerPosting> postings) => LedgerPostings.AddRange(postings);
+    
+    public void AddAuditLog(AccountingAuditLog auditLog) => AccountingAuditLogs.Add(auditLog);
 
     // IFeeManagementDbContext Implementation
     public Task<AcademicSession?> GetAcademicSessionAsync(Guid id, CancellationToken cancellationToken = default)

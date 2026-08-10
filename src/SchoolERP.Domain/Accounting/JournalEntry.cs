@@ -5,10 +5,14 @@ namespace SchoolERP.Domain.Accounting;
 public class JournalEntry : Entity
 {
     public Guid OrganizationId { get; private set; }
-    public Guid VoucherId { get; private set; }
+    public Guid? VoucherId { get; private set; } // Optional now
     public Guid FinancialYearId { get; private set; }
     public Guid AccountingPeriodId { get; private set; }
     
+    public string SourceModule { get; private set; }
+    public string SourceReference { get; private set; }
+    public string EntryNumber { get; private set; }
+
     public DateOnly JournalDate { get; private set; }
     public JournalEntryStatus Status { get; private set; }
     public string Description { get; private set; }
@@ -28,69 +32,119 @@ public class JournalEntry : Entity
     public decimal TotalCredit => _lines.Sum(l => l.CreditAmount);
     public bool IsBalanced => TotalDebit == TotalCredit;
 
-    protected JournalEntry() { Description = null!; }
+    protected JournalEntry() { Description = null!; SourceModule = null!; SourceReference = null!; EntryNumber = null!; }
 
-    private JournalEntry(Voucher voucher, string description)
+    private JournalEntry(
+        Guid organizationId,
+        Guid financialYearId,
+        Guid accountingPeriodId,
+        DateOnly journalDate,
+        string sourceModule,
+        string sourceReference,
+        string description,
+        Guid? voucherId = null)
     {
-        if (voucher.Status != VoucherStatus.Approved)
-            throw new DomainException($"Cannot create journal entry from voucher in status '{voucher.Status}'. Voucher must be Approved.");
-
         if (string.IsNullOrWhiteSpace(description))
             throw new DomainException("Journal entry description cannot be empty.");
+        if (string.IsNullOrWhiteSpace(sourceModule))
+            throw new DomainException("Journal entry SourceModule cannot be empty.");
+        if (string.IsNullOrWhiteSpace(sourceReference))
+            throw new DomainException("Journal entry SourceReference cannot be empty.");
 
         Id = Guid.NewGuid();
-        OrganizationId = voucher.OrganizationId;
-        VoucherId = voucher.Id;
-        FinancialYearId = voucher.FinancialYearId;
-        AccountingPeriodId = voucher.AccountingPeriodId;
-        JournalDate = voucher.VoucherDate;
+        OrganizationId = organizationId;
+        FinancialYearId = financialYearId;
+        AccountingPeriodId = accountingPeriodId;
+        JournalDate = journalDate;
         Description = description.Trim();
+        SourceModule = sourceModule.Trim();
+        SourceReference = sourceReference.Trim();
+        VoucherId = voucherId;
         Status = JournalEntryStatus.Draft;
+        EntryNumber = $"JE-{DateTimeOffset.UtcNow:yyyyMMddHHmmssFFF}"; // Generate simple number, should ideally use sequence
         CreatedAt = DateTimeOffset.UtcNow;
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
-    public static JournalEntry CreateFromVoucher(Voucher voucher, string description)
+    public static JournalEntry Create(
+        Guid organizationId,
+        Guid financialYearId,
+        Guid accountingPeriodId,
+        DateOnly journalDate,
+        string sourceModule,
+        string sourceReference,
+        string description,
+        Guid? voucherId = null)
     {
-        return new JournalEntry(voucher, description);
+        return new JournalEntry(organizationId, financialYearId, accountingPeriodId, journalDate, sourceModule, sourceReference, description, voucherId);
     }
 
-    public static JournalEntry CreateReversal(Voucher reversalVoucher, JournalEntry originalJournal, string description)
+    public static JournalEntry CreateFromVoucher(Voucher voucher, string description)
     {
-        var reversal = new JournalEntry(reversalVoucher, description);
-        reversal.ReversalOfJournalEntryId = originalJournal.Id;
+        if (voucher.Status != VoucherStatus.Approved)
+            throw new DomainException($"Cannot create journal entry from voucher in status '{voucher.Status}'. Voucher must be Approved.");
+
+        return new JournalEntry(
+            organizationId: voucher.OrganizationId,
+            financialYearId: voucher.FinancialYearId,
+            accountingPeriodId: voucher.AccountingPeriodId,
+            journalDate: voucher.VoucherDate,
+            sourceModule: "Voucher",
+            sourceReference: voucher.VoucherNumber,
+            description: description,
+            voucherId: voucher.Id);
+    }
+
+    public JournalEntry CreateReversal(string reversedByUserId, string description)
+    {
+        if (Status != JournalEntryStatus.Posted)
+            throw new DomainException($"Cannot create reversal from journal entry in status '{Status}'. It must be Posted.");
+
+        var reversal = new JournalEntry(
+            organizationId: OrganizationId,
+            financialYearId: FinancialYearId,
+            accountingPeriodId: AccountingPeriodId,
+            journalDate: DateOnly.FromDateTime(DateTime.UtcNow),
+            sourceModule: SourceModule,
+            sourceReference: $"REV-{SourceReference}",
+            description: description,
+            voucherId: VoucherId);
+            
+        reversal.ReversalOfJournalEntryId = Id;
+        
+        // Invert all lines
+        foreach(var line in _lines)
+        {
+            reversal.AddReversalLine(line.LedgerAccountId, line.CreditAmount, line.DebitAmount, $"Reversal of: {line.LineNarration}");
+        }
+
         return reversal;
     }
 
-    public void AddDebitLine(LedgerAccount ledgerAccount, decimal amount, string description)
+    public void AddDebitLine(LedgerAccount ledgerAccount, decimal amount, string lineNarration, Guid? costCenterId = null, string? dimensionTags = null)
     {
         ValidateLineAddition(ledgerAccount);
         
-        var line = new JournalEntryLine(Id, ledgerAccount.Id, description, amount, 0m);
+        var line = new JournalEntryLine(Id, ledgerAccount.Id, lineNarration, amount, 0m, costCenterId, dimensionTags);
         _lines.Add(line);
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
-    public void AddCreditLine(LedgerAccount ledgerAccount, decimal amount, string description)
+    public void AddCreditLine(LedgerAccount ledgerAccount, decimal amount, string lineNarration, Guid? costCenterId = null, string? dimensionTags = null)
     {
         ValidateLineAddition(ledgerAccount);
         
-        var line = new JournalEntryLine(Id, ledgerAccount.Id, description, 0m, amount);
+        var line = new JournalEntryLine(Id, ledgerAccount.Id, lineNarration, 0m, amount, costCenterId, dimensionTags);
         _lines.Add(line);
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
-    internal void AddReversalLine(LedgerAccount ledgerAccount, decimal debitAmount, decimal creditAmount, string description)
+    internal void AddReversalLine(Guid ledgerAccountId, decimal debitAmount, decimal creditAmount, string lineNarration)
     {
         if (Status != JournalEntryStatus.Draft)
             throw new DomainException($"Cannot add lines to a journal entry in status '{Status}'.");
 
-        if (ledgerAccount.OrganizationId != OrganizationId)
-            throw new DomainException("LedgerAccount must belong to the same Organization as the JournalEntry.");
-
-        // Deliberately skipping IsActive and AllowDirectPosting checks for reversal
-
-        var line = new JournalEntryLine(Id, ledgerAccount.Id, description, debitAmount, creditAmount);
+        var line = new JournalEntryLine(Id, ledgerAccountId, lineNarration, debitAmount, creditAmount);
         _lines.Add(line);
         UpdatedAt = DateTimeOffset.UtcNow;
     }
@@ -154,10 +208,19 @@ public class JournalEntry : Entity
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
-    internal void MarkPosted(string userId, DateTimeOffset postedAt)
+    public IReadOnlyCollection<LedgerPosting> Post(string userId, DateTimeOffset postedAt)
     {
+        if (Status == JournalEntryStatus.Posted)
+            throw new DomainException("Already posted");
+
         if (Status != JournalEntryStatus.Finalized)
             throw new DomainException($"Cannot post a journal entry in status '{Status}'. Journal entry must be Finalized.");
+
+        if (!_lines.Any())
+            throw new DomainException("Journal must have at least one line");
+
+        if (TotalDebit != TotalCredit)
+            throw new DomainException("Journal entry must be balanced (TotalDebit == TotalCredit) to be posted.");
 
         if (string.IsNullOrWhiteSpace(userId))
             throw new DomainException("User ID cannot be blank.");
@@ -166,9 +229,20 @@ public class JournalEntry : Entity
         PostedBy = userId.Trim();
         PostedAt = postedAt;
         UpdatedAt = DateTimeOffset.UtcNow;
+
+        var postings = new List<LedgerPosting>();
+        foreach(var line in _lines)
+        {
+            if (line.DebitAmount > 0)
+                postings.Add(new LedgerPosting(Id, line.LedgerAccountId, line.DebitAmount, postedAt));
+            if (line.CreditAmount > 0)
+                postings.Add(new LedgerPosting(Id, line.LedgerAccountId, -line.CreditAmount, postedAt));
+        }
+
+        return postings.AsReadOnly();
     }
 
-    internal void MarkReversed(Guid reversedByJournalEntryId, string reversedBy, DateTimeOffset reversedAt)
+    public void MarkReversed(Guid reversedByJournalEntryId, string reversedBy, DateTimeOffset reversedAt)
     {
         if (Status != JournalEntryStatus.Posted)
             throw new DomainException($"Cannot reverse a journal entry in status '{Status}'. Journal entry must be Posted.");

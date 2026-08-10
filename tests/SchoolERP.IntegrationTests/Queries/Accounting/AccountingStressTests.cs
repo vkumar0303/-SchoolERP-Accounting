@@ -16,7 +16,6 @@ public class AccountingStressTests : IAsyncLifetime
 {
     private SchoolErpDbContext _dbContext = null!;
     private readonly string _connectionString = "Server=(localdb)\\mssqllocaldb;Database=SchoolERP_Accounting_StressTest;Trusted_Connection=True;MultipleActiveResultSets=true";
-    private AccountingPostingService _postingService = null!;
 
     public async Task InitializeAsync()
     {
@@ -26,7 +25,6 @@ public class AccountingStressTests : IAsyncLifetime
 
         _dbContext = new SchoolErpDbContext(options);
         await _dbContext.Database.MigrateAsync();
-        _postingService = new AccountingPostingService();
     }
 
     public async Task DisposeAsync()
@@ -88,7 +86,9 @@ public class AccountingStressTests : IAsyncLifetime
         journal.AddCreditLine(creditAcc, amount, "Credit");
         journal.Finalize(fy, period);
 
-        _postingService.Post(voucher, journal, fy, period, new[] { debitAcc, creditAcc }, user);
+        var postedAt = DateTimeOffset.UtcNow;
+        journal.Post(user, postedAt);
+        voucher.MarkPosted(user, postedAt);
 
         _dbContext.Vouchers.Add(voucher);
         _dbContext.JournalEntries.Add(journal);
@@ -135,14 +135,19 @@ public class AccountingStressTests : IAsyncLifetime
         // 10. Duplicate Fee Collection (Sep 15) - Bank Dr, Fee Income Cr: 2000 (Main)
         var (dupVoucher, dupJournal) = await PostJournalAsync(setup.Org, setup.Fy, setup.Period, "V10", new DateOnly(2023, 9, 15), setup.Bank, setup.FeeIncome, 2000m, setup.MainBranch);
         
-        // 11. Reversal (Sep 16)
-        var revVoucher = new Voucher(setup.Org, setup.Fy, setup.Period, "V11-REV", VoucherType.Journal, new DateOnly(2023, 9, 16), "Reversal", "tester", setup.MainBranch);
-        revVoucher.Submit("tester");
-        revVoucher.Approve("tester");
+        var reversedAt = DateTimeOffset.UtcNow;
+        var reversalVoucher = Voucher.CreateReversal(dupVoucher, setup.Fy, setup.Period, "V11-REV", new DateOnly(2023, 9, 16), "Mistake", "tester");
+        reversalVoucher.Submit("tester");
+        reversalVoucher.Approve("tester");
         
-        var reversalService = new AccountingReversalService();
-        var (reversalVoucher, reversalJournal) = reversalService.Reverse(
-            dupVoucher, dupJournal, setup.Fy, setup.Period, new[] { setup.Bank, setup.FeeIncome }, "V11-REV", new DateOnly(2023, 9, 16), "tester", "Mistake");
+        var reversalJournal = dupJournal.CreateReversal("tester", "Mistake");
+        reversalJournal.Finalize(setup.Fy, setup.Period);
+        
+        reversalJournal.Post("tester", reversedAt);
+        reversalVoucher.MarkPosted("tester", reversedAt);
+        
+        dupVoucher.MarkReversed(reversalVoucher.Id, "tester", reversedAt, "Mistake");
+        dupJournal.MarkReversed(reversalJournal.Id, "tester", reversedAt);
         
         _dbContext.Vouchers.Add(reversalVoucher);
         _dbContext.JournalEntries.Add(reversalJournal);
@@ -157,7 +162,9 @@ public class AccountingStressTests : IAsyncLifetime
         compJournal.AddCreditLine(setup.FeeIncome, 18000m, "Credit");
         compJournal.AddCreditLine(setup.TransportIncome, 2000m, "Credit");
         compJournal.Finalize(setup.Fy, setup.Period);
-        _postingService.Post(compVoucher, compJournal, setup.Fy, setup.Period, new[] { setup.Bank, setup.FeeIncome, setup.TransportIncome }, "tester");
+        var postedAt = DateTimeOffset.UtcNow;
+        compJournal.Post("tester", postedAt);
+        compVoucher.MarkPosted("tester", postedAt);
         _dbContext.Vouchers.Add(compVoucher);
         _dbContext.JournalEntries.Add(compJournal);
         await _dbContext.SaveChangesAsync();

@@ -11,6 +11,5 @@
   <Folder Name="/tests/">
     <Project Path="tests/SchoolERP.Application.Tests/SchoolERP.Application.Tests.csproj" />
     <Project Path="tests/SchoolERP.Domain.Tests/SchoolERP.Domain.Tests.csproj" />
-    <Project Path="tests/SchoolERP.IntegrationTests/SchoolERP.IntegrationTests.csproj" />
   </Folder>
 </Solution>

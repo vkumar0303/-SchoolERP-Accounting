@@ -6,14 +6,16 @@ public class JournalEntryLine : Entity
 {
     public Guid JournalEntryId { get; private set; }
     public Guid LedgerAccountId { get; private set; }
-    public string Description { get; private set; }
+    public string LineNarration { get; private set; }
     public decimal DebitAmount { get; private set; }
     public decimal CreditAmount { get; private set; }
+    public Guid? CostCenterId { get; private set; }
+    public string? DimensionTags { get; private set; }
 
     // Protected constructor for persistence frameworks
-    protected JournalEntryLine() { Description = null!; }
+    protected JournalEntryLine() { LineNarration = null!; }
 
-    internal JournalEntryLine(Guid journalEntryId, Guid ledgerAccountId, string description, decimal debitAmount, decimal creditAmount)
+    internal JournalEntryLine(Guid journalEntryId, Guid ledgerAccountId, string lineNarration, decimal debitAmount, decimal creditAmount, Guid? costCenterId = null, string? dimensionTags = null)
     {
         if (debitAmount < 0)
             throw new DomainException("Debit amount cannot be negative.");
@@ -25,15 +27,17 @@ public class JournalEntryLine : Entity
         if (debitAmount > 0 && creditAmount > 0)
             throw new DomainException("A journal line cannot have both debit and credit amounts.");
             
-        if (string.IsNullOrWhiteSpace(description))
-            throw new DomainException("Description cannot be empty.");
+        if (string.IsNullOrWhiteSpace(lineNarration))
+            throw new DomainException("Line narration cannot be empty.");
 
         Id = Guid.NewGuid();
         JournalEntryId = journalEntryId;
         LedgerAccountId = ledgerAccountId;
-        Description = description.Trim();
+        LineNarration = lineNarration.Trim();
         DebitAmount = debitAmount;
         CreditAmount = creditAmount;
+        CostCenterId = costCenterId;
+        DimensionTags = dimensionTags;
         CreatedAt = DateTimeOffset.UtcNow;
         UpdatedAt = DateTimeOffset.UtcNow;
     }

@@ -124,7 +124,7 @@ public class JournalEntryTests
         Assert.Equal(account.Id, line.LedgerAccountId);
         Assert.Equal(1000m, line.DebitAmount);
         Assert.Equal(0m, line.CreditAmount);
-        Assert.Equal("Debit line", line.Description);
+        Assert.Equal("Debit line", line.LineNarration);
         
         Assert.Equal(1000m, journal.TotalDebit);
         Assert.Equal(0m, journal.TotalCredit);
@@ -148,7 +148,7 @@ public class JournalEntryTests
         Assert.Equal(account.Id, line.LedgerAccountId);
         Assert.Equal(0m, line.DebitAmount);
         Assert.Equal(1500.50m, line.CreditAmount);
-        Assert.Equal("Credit line", line.Description);
+        Assert.Equal("Credit line", line.LineNarration);
         
         Assert.Equal(0m, journal.TotalDebit);
         Assert.Equal(1500.50m, journal.TotalCredit);
@@ -445,9 +445,7 @@ public class JournalEntryTests
 
         journal.Finalize(fy, period);
         
-        // Use reflection to set to Posted since MarkPosted is internal
-        var method = typeof(JournalEntry).GetMethod("MarkPosted", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        method!.Invoke(journal, new object[] { "user", DateTimeOffset.UtcNow });
+        journal.Post("user", DateTimeOffset.UtcNow);
 
         Assert.Equal(JournalEntryStatus.Posted, journal.Status);
 
@@ -475,11 +473,8 @@ public class JournalEntryTests
 
         journal.Finalize(fy, period);
         
-        var methodPost = typeof(JournalEntry).GetMethod("MarkPosted", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        methodPost!.Invoke(journal, new object[] { "user", DateTimeOffset.UtcNow });
-
-        var methodRev = typeof(JournalEntry).GetMethod("MarkReversed", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        methodRev!.Invoke(journal, new object[] { Guid.NewGuid(), "user", DateTimeOffset.UtcNow });
+        journal.Post("user", DateTimeOffset.UtcNow);
+        journal.MarkReversed(Guid.NewGuid(), "user", DateTimeOffset.UtcNow);
 
         Assert.Equal(JournalEntryStatus.Reversed, journal.Status);
 

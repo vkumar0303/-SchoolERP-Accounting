@@ -402,8 +402,7 @@ public class VoucherTests
         voucher.Submit("user1");
         voucher.Approve("user2");
 
-        var method = typeof(Voucher).GetMethod("MarkPosted", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        method!.Invoke(voucher, new object[] { "user", DateTimeOffset.UtcNow });
+        voucher.MarkPosted("user", DateTimeOffset.UtcNow);
 
         Assert.Equal(VoucherStatus.Posted, voucher.Status);
 
@@ -427,11 +426,8 @@ public class VoucherTests
         voucher.Submit("user1");
         voucher.Approve("user2");
 
-        var methodPost = typeof(Voucher).GetMethod("MarkPosted", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        methodPost!.Invoke(voucher, new object[] { "user", DateTimeOffset.UtcNow });
-
-        var methodRev = typeof(Voucher).GetMethod("MarkReversed", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        methodRev!.Invoke(voucher, new object[] { Guid.NewGuid(), "user", DateTimeOffset.UtcNow, "reason" });
+        voucher.MarkPosted("user", DateTimeOffset.UtcNow);
+        voucher.MarkReversed(Guid.NewGuid(), "user", DateTimeOffset.UtcNow, "reason");
 
         Assert.Equal(VoucherStatus.Reversed, voucher.Status);
 

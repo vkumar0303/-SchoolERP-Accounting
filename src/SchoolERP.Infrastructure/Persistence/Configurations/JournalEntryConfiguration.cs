@@ -18,13 +18,19 @@ public class JournalEntryConfiguration : IEntityTypeConfiguration<JournalEntry>
         builder.Property(j => j.PostedBy).HasMaxLength(200);
         builder.Property(j => j.ReversedBy).HasMaxLength(200);
 
-        // One-to-One mapping JournalEntry -> Voucher
+        builder.Property(j => j.SourceModule).IsRequired().HasMaxLength(100);
+        builder.Property(j => j.SourceReference).IsRequired().HasMaxLength(200);
+        builder.Property(j => j.EntryNumber).IsRequired().HasMaxLength(50);
+        builder.HasIndex(j => j.EntryNumber).IsUnique();
+
+        // One-to-One mapping JournalEntry -> Voucher (now optional)
         builder.HasOne<Voucher>()
             .WithOne()
             .HasForeignKey<JournalEntry>(j => j.VoucherId)
+            .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
             
-        builder.HasIndex(j => j.VoucherId).IsUnique(); // Ensure UNIQUE(JournalEntry.VoucherId)
+        builder.HasIndex(j => j.VoucherId).IsUnique().HasFilter("[VoucherId] IS NOT NULL"); // Ensure UNIQUE(JournalEntry.VoucherId) where not null
 
         // Foreign keys mapping
         builder.HasOne<Organization>().WithMany().HasForeignKey(j => j.OrganizationId).OnDelete(DeleteBehavior.Restrict);

@@ -6,6 +6,7 @@ using SchoolERP.Application.Accounting.Commands;
 using SchoolERP.Application.Exceptions;
 using SchoolERP.Application.Interfaces;
 using SchoolERP.Domain.Accounting;
+using SchoolERP.Domain.Shared;
 
 namespace SchoolERP.Application.Accounting.Handlers;
 
@@ -13,16 +14,12 @@ public class ReverseVoucherHandler
 {
     private readonly IAccountingDbContext _dbContext;
     private readonly IAccountingTransactionManager _transactionManager;
-    private readonly AccountingReversalService _reversalService;
-
     public ReverseVoucherHandler(
         IAccountingDbContext dbContext,
-        IAccountingTransactionManager transactionManager,
-        AccountingReversalService reversalService)
+        IAccountingTransactionManager transactionManager)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _transactionManager = transactionManager ?? throw new ArgumentNullException(nameof(transactionManager));
-        _reversalService = reversalService ?? throw new ArgumentNullException(nameof(reversalService));
     }
 
     public async Task HandleAsync(ReverseVoucherCommand command, CancellationToken cancellationToken = default)
@@ -59,21 +56,44 @@ public class ReverseVoucherHandler
             var ledgers = await _dbContext.GetLedgerAccountsAsync(ledgerIds, cancellationToken);
 
             if (ledgers.Count != ledgerIds.Count)
-                throw new InvalidOperationException("One or more referenced LedgerAccounts were not found.");
+            if (originalVoucher.Status != VoucherStatus.Posted)
+                throw new DomainException($"Cannot reverse voucher '{originalVoucher.VoucherNumber}'. Status is {originalVoucher.Status}, must be Posted.");
 
-            var (reversalVoucher, reversalJournal) = _reversalService.Reverse(
-                originalVoucher,
-                originalJournal,
-                targetFinancialYear,
-                targetAccountingPeriod,
-                ledgers,
-                command.ReversalVoucherNumber,
-                command.ReversalDate,
-                command.Reason,
-                command.UserId);
+            if (originalVoucher.ReversedByVoucherId.HasValue)
+                throw new DomainException($"Voucher '{originalVoucher.VoucherNumber}' has already been reversed by voucher '{originalVoucher.ReversedByVoucherId}'.");
 
+            if (targetFinancialYear.Status != FinancialYearStatus.Open)
+                throw new DomainException($"Cannot reverse. FinancialYear is in '{targetFinancialYear.Status}' status. Must be Open.");
+
+            if (targetAccountingPeriod.Status != AccountingPeriodStatus.Open)
+                throw new DomainException($"Cannot reverse. AccountingPeriod is in '{targetAccountingPeriod.Status}' status. Must be Open.");
+
+            var reversedAt = DateTimeOffset.UtcNow;
+            
+            // Domain service creates the reversal entities
+            var reversalVoucher = Voucher.CreateReversal(originalVoucher, targetFinancialYear, targetAccountingPeriod, command.ReversalVoucherNumber, command.ReversalDate, command.Reason, command.UserId);
+            var reversalJournal = originalJournal.CreateReversal(command.UserId, command.Reason);
+
+            reversalJournal.Finalize(targetFinancialYear, targetAccountingPeriod);
+            var ledgerPostings = reversalJournal.Post(command.UserId, reversedAt);
+            
+            originalVoucher.MarkReversed(reversalVoucher.Id, command.UserId, reversedAt, command.Reason);
+            originalJournal.MarkReversed(reversalJournal.Id, command.UserId, reversedAt);
+            
+            // Add new entities to DB context
             _dbContext.AddVoucher(reversalVoucher);
             _dbContext.AddJournalEntry(reversalJournal);
+            _dbContext.AddLedgerPostings(ledgerPostings);
+            
+            _dbContext.AddAuditLog(new AccountingAuditLog(
+                entityName: "Voucher",
+                entityId: originalVoucher.Id.ToString(),
+                actionType: "Reverse",
+                oldValue: "Posted",
+                newValue: "Reversed",
+                actor: command.UserId,
+                timestamp: reversedAt
+            ));
 
             await _dbContext.SaveChangesAsync(cancellationToken);
 

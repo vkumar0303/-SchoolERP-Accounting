@@ -107,7 +107,7 @@ public class LedgerStatementReader : ILedgerStatementReader
                 AccountingDate = x.je.JournalDate,
                 VoucherNumber = x.v.VoucherNumber,
                 VoucherType = x.v.VoucherType.ToString(),
-                Particulars = x.line.Description, // Using line description as Narration/Particulars
+                Particulars = x.line.LineNarration,
                 JournalEntryId = x.je.Id,
                 JournalEntryLineId = x.line.Id,
                 DebitAmount = x.line.DebitAmount,

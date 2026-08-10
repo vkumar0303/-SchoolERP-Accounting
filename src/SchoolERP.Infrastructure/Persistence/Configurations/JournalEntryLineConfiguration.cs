@@ -16,10 +16,12 @@ public class JournalEntryLineConfiguration : IEntityTypeConfiguration<JournalEnt
         
         builder.HasKey(l => l.Id);
 
-        builder.Property(l => l.Description).IsRequired().HasMaxLength(2000);
+        builder.Property(l => l.LineNarration).IsRequired().HasMaxLength(2000);
         
         builder.Property(l => l.DebitAmount).HasColumnType("decimal(18,2)");
         builder.Property(l => l.CreditAmount).HasColumnType("decimal(18,2)");
+
+        builder.Property(l => l.DimensionTags).HasMaxLength(4000);
 
         // Map LedgerAccount
         builder.HasOne<LedgerAccount>()

@@ -227,7 +227,7 @@ public class Voucher : Entity
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
-    internal void MarkPosted(string userId, DateTimeOffset postedAt)
+    public void MarkPosted(string userId, DateTimeOffset postedAt)
     {
         if (Status != VoucherStatus.Approved)
             throw new DomainException($"Cannot post a voucher in status '{Status}'. Voucher must be Approved.");
@@ -241,7 +241,7 @@ public class Voucher : Entity
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
-    internal void MarkReversed(Guid reversedByVoucherId, string reversedBy, DateTimeOffset reversedAt, string reason)
+    public void MarkReversed(Guid reversedByVoucherId, string reversedBy, DateTimeOffset reversedAt, string reason)
     {
         if (Status != VoucherStatus.Posted)
             throw new DomainException($"Cannot reverse a voucher in status '{Status}'. Voucher must be Posted.");
