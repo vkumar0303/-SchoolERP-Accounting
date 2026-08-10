@@ -8,6 +8,7 @@ public class ProcessedCommand : Entity
     public string RequestId { get; private set; }
     public string CommandName { get; private set; }
     public DateTimeOffset ProcessedAt { get; private set; }
+    public string Module { get; set; } = string.Empty;
 
     private ProcessedCommand() { RequestId = null!; CommandName = null!; }
 

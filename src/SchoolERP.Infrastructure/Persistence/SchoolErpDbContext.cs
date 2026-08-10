@@ -14,7 +14,7 @@ using SchoolERP.Domain.FeeManagement;
 
 namespace SchoolERP.Infrastructure.Persistence;
 
-public class SchoolErpDbContext : DbContext, IAccountingDbContext, IFeeManagementDbContext
+public class SchoolErpDbContext : DbContext, IAccountingDbContext, IFeeManagementDbContext, SchoolERP.Application.Finance.Interfaces.IFinanceDbContext
 {
     public SchoolErpDbContext(DbContextOptions<SchoolErpDbContext> options) : base(options)
     {
@@ -42,6 +42,10 @@ public class SchoolErpDbContext : DbContext, IAccountingDbContext, IFeeManagemen
     public DbSet<FeeDemandNumberSequence> FeeDemandNumberSequences { get; set; } = null!;
     public DbSet<FinancialSettlement> FinancialSettlements { get; set; } = null!;
     public DbSet<ReceiptNumberSequence> ReceiptNumberSequences { get; set; } = null!;
+
+    public DbSet<SchoolERP.Domain.Finance.FinancialSettlement> FinanceSettlements { get; set; } = null!;
+    public DbSet<SchoolERP.Domain.Finance.SettlementAllocation> FinanceAllocations { get; set; } = null!;
+    public DbSet<ProcessedCommand> FinanceProcessedCommands { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -211,6 +215,21 @@ public class SchoolErpDbContext : DbContext, IAccountingDbContext, IFeeManagemen
     public Task<List<FeeDemand>> GetFeeDemandsByIdsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default)
     {
         return FeeDemands.Where(x => ids.Contains(x.Id)).ToListAsync(cancellationToken);
+    }
+
+    public async Task<List<FeeDemand>> GetOutstandingDemandsForStudentAsync(Guid studentId, Guid academicSessionId, CancellationToken cancellationToken = default)
+    {
+        var assignmentIds = await StudentFeeAssignments
+            .Where(a => a.StudentId == studentId && a.AcademicSessionId == academicSessionId)
+            .Select(a => a.Id)
+            .ToListAsync(cancellationToken);
+            
+        var demands = await FeeDemands
+            .Include(d => d.Adjustments)
+            .Where(d => assignmentIds.Contains(d.StudentFeeAssignmentId))
+            .ToListAsync(cancellationToken);
+            
+        return demands.Where(d => d.GetOutstandingAmount().Amount > 0).ToList();
     }
 
     public void AddStudentFeeAssignment(StudentFeeAssignment assignment) => StudentFeeAssignments.Add(assignment);

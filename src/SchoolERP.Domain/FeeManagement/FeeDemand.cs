@@ -96,7 +96,7 @@ public class FeeDemand : Entity
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
-    internal void RecordPayment(Money amount)
+    public void RecordPayment(Money amount)
     {
         if (Status == FeeDemandStatus.Cancelled) throw new DomainException("Cannot pay a cancelled demand.");
         if (amount.Amount <= 0) throw new DomainException("Payment amount must be greater than zero.");

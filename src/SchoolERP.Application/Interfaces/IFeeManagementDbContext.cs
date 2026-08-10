@@ -18,7 +18,8 @@ public interface IFeeManagementDbContext
     Task<ReceiptNumberSequence?> GetReceiptNumberSequenceAsync(Guid organizationId, Guid academicSessionId, CancellationToken cancellationToken = default);
 
     Task<List<FeeDemand>> GetFeeDemandsByIdsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default);
-    
+    Task<List<FeeDemand>> GetOutstandingDemandsForStudentAsync(Guid studentId, Guid academicSessionId, CancellationToken cancellationToken = default);
+
     void AddAcademicSession(AcademicSession session);
     void AddFeeHead(FeeHead feeHead);
     void AddFeeStructure(FeeStructure feeStructure);
