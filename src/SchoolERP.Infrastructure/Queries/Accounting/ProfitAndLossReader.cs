@@ -90,8 +90,8 @@ public class ProfitAndLossReader : IProfitAndLossReader
             .Select(g => new
             {
                 LedgerAccountId = g.Key,
-                PeriodDebits = g.Sum(x => x.line.DebitAmount),
-                PeriodCredits = g.Sum(x => x.line.CreditAmount)
+                PeriodDebits = g.Sum(x => x.line.Amount > 0 ? x.line.Amount : 0m),
+                PeriodCredits = g.Sum(x => x.line.Amount < 0 ? -x.line.Amount : 0m)
             }).ToListAsync(cancellationToken);
 
         var aggDict = aggregatedLines.ToDictionary(a => a.LedgerAccountId);

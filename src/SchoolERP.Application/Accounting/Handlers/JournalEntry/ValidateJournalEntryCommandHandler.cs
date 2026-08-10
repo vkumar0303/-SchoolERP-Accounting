@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using SchoolERP.Application.Accounting.Commands.JournalEntry;
 using SchoolERP.Application.Exceptions;
 using SchoolERP.Application.Interfaces;
+using SchoolERP.Domain.Accounting;
 
 namespace SchoolERP.Application.Accounting.Handlers.JournalEntry;
 
@@ -20,6 +21,11 @@ public class ValidateJournalEntryCommandHandler
     {
         if (command == null) throw new ArgumentNullException(nameof(command));
 
+        if (await _dbContext.IsRequestProcessedAsync(command.RequestId, cancellationToken))
+            return;
+
+        _dbContext.AddProcessedCommand(new ProcessedCommand(command.RequestId, nameof(ValidateJournalEntryCommand), DateTimeOffset.UtcNow));
+
         var journalEntry = await _dbContext.GetJournalEntryByIdAsync(command.JournalEntryId, cancellationToken);
         if (journalEntry == null)
             throw new InvalidOperationException($"JournalEntry {command.JournalEntryId} not found.");
@@ -32,7 +38,17 @@ public class ValidateJournalEntryCommandHandler
         if (accountingPeriod == null)
             throw new InvalidOperationException($"AccountingPeriod {journalEntry.AccountingPeriodId} not found.");
 
-        journalEntry.Finalize(financialYear, accountingPeriod);
+        journalEntry.Validate(financialYear, accountingPeriod);
+
+        _dbContext.AddAuditLog(new AccountingAuditLog(
+            entityName: "JournalEntry",
+            entityId: journalEntry.Id.ToString(),
+            actionType: "VALIDATED",
+            oldValue: "Draft",
+            newValue: "Validated",
+            actor: "System",
+            timestamp: DateTimeOffset.UtcNow
+        ));
 
         await _dbContext.SaveChangesAsync(cancellationToken);
     }

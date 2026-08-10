@@ -96,9 +96,9 @@ public class TrialBalanceReader : ITrialBalanceReader
             .Select(g => new
             {
                 LedgerAccountId = g.Key,
-                OpeningSigned = g.Sum(x => x.je.JournalDate < query.FromDate ? (x.line.DebitAmount - x.line.CreditAmount) : 0m),
-                PeriodDebits = g.Sum(x => x.je.JournalDate >= query.FromDate && x.je.JournalDate <= query.ToDate ? x.line.DebitAmount : 0m),
-                PeriodCredits = g.Sum(x => x.je.JournalDate >= query.FromDate && x.je.JournalDate <= query.ToDate ? x.line.CreditAmount : 0m)
+                OpeningSigned = g.Sum(x => x.je.JournalDate < query.FromDate ? x.line.Amount : 0m),
+                PeriodDebits = g.Sum(x => x.je.JournalDate >= query.FromDate && x.je.JournalDate <= query.ToDate ? (x.line.Amount > 0 ? x.line.Amount : 0m) : 0m),
+                PeriodCredits = g.Sum(x => x.je.JournalDate >= query.FromDate && x.je.JournalDate <= query.ToDate ? (x.line.Amount < 0 ? -x.line.Amount : 0m) : 0m)
             }).ToListAsync(cancellationToken);
 
         // 7. Combine Ledgers with Aggregated Data in Memory

@@ -95,7 +95,7 @@ public class LedgerStatementReader : ILedgerStatementReader
         // Opening balance comprises transactions >= FY.StartDate and < query.FromDate
         var openingBalanceQuery = baseQuery
             .Where(x => x.je.JournalDate >= fy.StartDate && x.je.JournalDate < query.FromDate)
-            .Select(x => x.line.DebitAmount - x.line.CreditAmount);
+            .Select(x => x.line.Amount);
 
         var openingSignedBalance = await openingBalanceQuery.SumAsync(cancellationToken);
 
@@ -110,8 +110,8 @@ public class LedgerStatementReader : ILedgerStatementReader
                 Particulars = x.line.LineNarration,
                 JournalEntryId = x.je.Id,
                 JournalEntryLineId = x.line.Id,
-                DebitAmount = x.line.DebitAmount,
-                CreditAmount = x.line.CreditAmount,
+                DebitAmount = x.line.Amount > 0 ? x.line.Amount : 0m,
+                CreditAmount = x.line.Amount < 0 ? -x.line.Amount : 0m,
                 IsReversal = x.je.ReversalOfJournalEntryId != null,
                 ReversalOfJournalEntryId = x.je.ReversalOfJournalEntryId
             });

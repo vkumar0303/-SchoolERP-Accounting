@@ -19,7 +19,9 @@ public interface IAccountingDbContext
     void AddJournalEntry(JournalEntry journalEntry);
     void AddLedgerPostings(IEnumerable<LedgerPosting> postings);
     void AddAuditLog(AccountingAuditLog auditLog);
+    void AddProcessedCommand(ProcessedCommand command);
     
+    Task<bool> IsRequestProcessedAsync(string requestId, CancellationToken cancellationToken = default);
     Task<List<LedgerPosting>> GetLedgerPostingsAsync(Guid accountId, DateTimeOffset? startDate, DateTimeOffset? endDate, CancellationToken cancellationToken = default);
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

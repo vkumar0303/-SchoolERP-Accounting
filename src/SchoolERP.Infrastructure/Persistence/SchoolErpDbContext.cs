@@ -31,6 +31,7 @@ public class SchoolErpDbContext : DbContext, IAccountingDbContext, IFeeManagemen
     public DbSet<JournalEntryLine> JournalEntryLines { get; set; } = null!;
     public DbSet<LedgerPosting> LedgerPostings { get; set; } = null!;
     public DbSet<AccountingAuditLog> AccountingAuditLogs { get; set; } = null!;
+    public DbSet<ProcessedCommand> ProcessedCommands { get; set; } = null!;
     public DbSet<VoucherNumberSequence> VoucherNumberSequences { get; set; } = null!;
 
     public DbSet<AcademicSession> AcademicSessions { get; set; } = null!;
@@ -116,6 +117,13 @@ public class SchoolErpDbContext : DbContext, IAccountingDbContext, IFeeManagemen
     public void AddLedgerPostings(IEnumerable<LedgerPosting> postings) => LedgerPostings.AddRange(postings);
     
     public void AddAuditLog(AccountingAuditLog auditLog) => AccountingAuditLogs.Add(auditLog);
+
+    public async Task<bool> IsRequestProcessedAsync(string requestId, CancellationToken cancellationToken = default)
+    {
+        return await ProcessedCommands.AnyAsync(x => x.RequestId == requestId, cancellationToken);
+    }
+
+    public void AddProcessedCommand(ProcessedCommand command) => ProcessedCommands.Add(command);
 
     // IFeeManagementDbContext Implementation
     public Task<AcademicSession?> GetAcademicSessionAsync(Guid id, CancellationToken cancellationToken = default)

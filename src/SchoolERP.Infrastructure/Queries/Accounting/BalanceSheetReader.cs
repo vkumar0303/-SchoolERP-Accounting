@@ -73,9 +73,9 @@ public class BalanceSheetReader : IBalanceSheetReader
             .Select(g => new
             {
                 LedgerAccountId = g.Key,
-                OpeningSigned = g.Sum(x => x.je.JournalDate < fyStartDate ? (x.line.DebitAmount - x.line.CreditAmount) : 0m),
-                PeriodDebits = g.Sum(x => x.je.JournalDate >= fyStartDate && x.je.JournalDate <= query.AsOfDate ? x.line.DebitAmount : 0m),
-                PeriodCredits = g.Sum(x => x.je.JournalDate >= fyStartDate && x.je.JournalDate <= query.AsOfDate ? x.line.CreditAmount : 0m)
+                OpeningSigned = g.Sum(x => x.je.JournalDate < fyStartDate ? x.line.Amount : 0m),
+                PeriodDebits = g.Sum(x => x.je.JournalDate >= fyStartDate && x.je.JournalDate <= query.AsOfDate ? (x.line.Amount > 0 ? x.line.Amount : 0m) : 0m),
+                PeriodCredits = g.Sum(x => x.je.JournalDate >= fyStartDate && x.je.JournalDate <= query.AsOfDate ? (x.line.Amount < 0 ? -x.line.Amount : 0m) : 0m)
             }).ToListAsync(cancellationToken);
 
         // 5. Build DTOs for each Ledger Account

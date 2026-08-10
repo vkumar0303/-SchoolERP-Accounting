@@ -116,18 +116,14 @@ public class JournalEntryTests
         var journal = JournalEntry.CreateFromVoucher(voucher, "Test");
         var account = GetDirectPostingAccount(org, AccountType.Expense);
 
-        journal.AddDebitLine(account, 1000m, "Debit line");
+        journal.AddLine(account, 1000m, "Debit line");
 
         Assert.Single(journal.Lines);
         var line = journal.Lines.First();
         Assert.Equal(journal.Id, line.JournalEntryId);
         Assert.Equal(account.Id, line.LedgerAccountId);
-        Assert.Equal(1000m, line.DebitAmount);
-        Assert.Equal(0m, line.CreditAmount);
+        Assert.Equal(1000m, line.Amount);
         Assert.Equal("Debit line", line.LineNarration);
-        
-        Assert.Equal(1000m, journal.TotalDebit);
-        Assert.Equal(0m, journal.TotalCredit);
     }
 
     [Fact]
@@ -140,24 +136,18 @@ public class JournalEntryTests
         var journal = JournalEntry.CreateFromVoucher(voucher, "Test");
         var account = GetDirectPostingAccount(org, AccountType.Income);
 
-        journal.AddCreditLine(account, 1500.50m, "Credit line");
+        journal.AddLine(account, -1500.50m, "Credit line");
 
         Assert.Single(journal.Lines);
         var line = journal.Lines.First();
         Assert.Equal(journal.Id, line.JournalEntryId);
         Assert.Equal(account.Id, line.LedgerAccountId);
-        Assert.Equal(0m, line.DebitAmount);
-        Assert.Equal(1500.50m, line.CreditAmount);
+        Assert.Equal(-1500.50m, line.Amount);
         Assert.Equal("Credit line", line.LineNarration);
-        
-        Assert.Equal(0m, journal.TotalDebit);
-        Assert.Equal(1500.50m, journal.TotalCredit);
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-100)]
-    public void AddDebitLine_InvalidAmount_ThrowsDomainException(decimal invalidAmount)
+    [Fact]
+    public void AddLine_ZeroAmount_ThrowsDomainException()
     {
         var org = GetValidOrganization();
         var fy = GetValidFinancialYear(org);
@@ -166,22 +156,7 @@ public class JournalEntryTests
         var journal = JournalEntry.CreateFromVoucher(voucher, "Test");
         var account = GetDirectPostingAccount(org, AccountType.Asset);
 
-        Assert.Throws<DomainException>(() => journal.AddDebitLine(account, invalidAmount, "Line desc"));
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-50.25)]
-    public void AddCreditLine_InvalidAmount_ThrowsDomainException(decimal invalidAmount)
-    {
-        var org = GetValidOrganization();
-        var fy = GetValidFinancialYear(org);
-        var period = GetValidAccountingPeriod(fy);
-        var voucher = GetApprovedVoucher(org, fy, period);
-        var journal = JournalEntry.CreateFromVoucher(voucher, "Test");
-        var account = GetDirectPostingAccount(org, AccountType.Liability);
-
-        Assert.Throws<DomainException>(() => journal.AddCreditLine(account, invalidAmount, "Line desc"));
+        Assert.Throws<DomainException>(() => journal.AddLine(account, 0m, "Line desc"));
     }
 
     [Fact]
@@ -196,7 +171,7 @@ public class JournalEntryTests
         
         account.Deactivate();
 
-        Assert.Throws<DomainException>(() => journal.AddDebitLine(account, 100m, "Desc"));
+        Assert.Throws<DomainException>(() => journal.AddLine(account, 100m, "Desc"));
     }
 
     [Fact]
@@ -209,7 +184,7 @@ public class JournalEntryTests
         var journal = JournalEntry.CreateFromVoucher(voucher, "Test");
         var controlAccount = GetControlAccount(org, AccountType.Asset);
 
-        Assert.Throws<DomainException>(() => journal.AddDebitLine(controlAccount, 100m, "Desc"));
+        Assert.Throws<DomainException>(() => journal.AddLine(controlAccount, 100m, "Desc"));
     }
 
     [Fact]
@@ -224,7 +199,7 @@ public class JournalEntryTests
         
         var crossOrgAccount = GetDirectPostingAccount(org2, AccountType.Asset);
 
-        Assert.Throws<DomainException>(() => journal.AddDebitLine(crossOrgAccount, 100m, "Desc"));
+        Assert.Throws<DomainException>(() => journal.AddLine(crossOrgAccount, 100m, "Desc"));
     }
 
     [Fact]
@@ -238,14 +213,14 @@ public class JournalEntryTests
         var debitAccount = GetDirectPostingAccount(org, AccountType.Asset);
         var creditAccount = GetDirectPostingAccount(org, AccountType.Income);
 
-        journal.AddDebitLine(debitAccount, 1000m, "Desc1");
-        journal.AddCreditLine(creditAccount, 1000m, "Desc2");
+        journal.AddLine(debitAccount, 1000m, "Desc1");
+        journal.AddLine(creditAccount, -1000m, "Desc2");
 
         Assert.True(journal.IsBalanced);
 
-        journal.Finalize(fy, period);
+        journal.Validate(fy, period);
 
-        Assert.Equal(JournalEntryStatus.Finalized, journal.Status);
+        Assert.Equal(JournalEntryStatus.Validated, journal.Status);
         Assert.NotNull(journal.FinalizedAt);
         Assert.Equal(VoucherStatus.Approved, voucher.Status); // Voucher status undisturbed
     }
@@ -261,12 +236,12 @@ public class JournalEntryTests
         var debitAccount = GetDirectPostingAccount(org, AccountType.Asset);
         var creditAccount = GetDirectPostingAccount(org, AccountType.Income);
 
-        journal.AddDebitLine(debitAccount, 1000m, "Desc1");
-        journal.AddCreditLine(creditAccount, 900m, "Desc2");
+        journal.AddLine(debitAccount, 1000m, "Desc1");
+        journal.AddLine(creditAccount, -900m, "Desc2");
 
         Assert.False(journal.IsBalanced);
 
-        Assert.Throws<DomainException>(() => journal.Finalize(fy, period));
+        Assert.Throws<DomainException>(() => journal.Validate(fy, period));
     }
 
     [Fact]
@@ -278,7 +253,7 @@ public class JournalEntryTests
         var voucher = GetApprovedVoucher(org, fy, period);
         var journal = JournalEntry.CreateFromVoucher(voucher, "Test");
 
-        Assert.Throws<DomainException>(() => journal.Finalize(fy, period));
+        Assert.Throws<DomainException>(() => journal.Validate(fy, period));
     }
 
     [Fact]
@@ -291,9 +266,9 @@ public class JournalEntryTests
         var journal = JournalEntry.CreateFromVoucher(voucher, "Test");
         var debitAccount = GetDirectPostingAccount(org, AccountType.Asset);
 
-        journal.AddDebitLine(debitAccount, 1000m, "Desc1");
+        journal.AddLine(debitAccount, 1000m, "Desc1");
 
-        Assert.Throws<DomainException>(() => journal.Finalize(fy, period));
+        Assert.Throws<DomainException>(() => journal.Validate(fy, period));
     }
 
     [Fact]
@@ -307,12 +282,12 @@ public class JournalEntryTests
         var debitAccount = GetDirectPostingAccount(org, AccountType.Asset);
         var creditAccount = GetDirectPostingAccount(org, AccountType.Income);
 
-        journal.AddDebitLine(debitAccount, 1000m, "Desc1");
-        journal.AddCreditLine(creditAccount, 1000m, "Desc2");
-        journal.Finalize(fy, period);
+        journal.AddLine(debitAccount, 1000m, "Desc1");
+        journal.AddLine(creditAccount, -1000m, "Desc2");
+        journal.Validate(fy, period);
 
-        Assert.Throws<DomainException>(() => journal.AddDebitLine(debitAccount, 500m, "Desc3"));
-        Assert.Throws<DomainException>(() => journal.AddCreditLine(creditAccount, 500m, "Desc4"));
+        Assert.Throws<DomainException>(() => journal.AddLine(debitAccount, 500m, "Desc3"));
+        Assert.Throws<DomainException>(() => journal.AddLine(creditAccount, -500m, "Desc4"));
     }
 
     [Fact]
@@ -326,12 +301,12 @@ public class JournalEntryTests
         var debitAccount = GetDirectPostingAccount(org, AccountType.Asset);
         var creditAccount = GetDirectPostingAccount(org, AccountType.Income);
 
-        journal.AddDebitLine(debitAccount, 1000m, "Desc1");
-        journal.AddCreditLine(creditAccount, 1000m, "Desc2");
+        journal.AddLine(debitAccount, 1000m, "Desc1");
+        journal.AddLine(creditAccount, -1000m, "Desc2");
 
         period.Lock(); // Period gets locked before finalization
 
-        Assert.Throws<DomainException>(() => journal.Finalize(fy, period));
+        Assert.Throws<DomainException>(() => journal.Validate(fy, period));
     }
 
     [Fact]
@@ -345,12 +320,12 @@ public class JournalEntryTests
         var debitAccount = GetDirectPostingAccount(org, AccountType.Asset);
         var creditAccount = GetDirectPostingAccount(org, AccountType.Income);
 
-        journal.AddDebitLine(debitAccount, 1000m, "Desc1");
-        journal.AddCreditLine(creditAccount, 1000m, "Desc2");
+        journal.AddLine(debitAccount, 1000m, "Desc1");
+        journal.AddLine(creditAccount, -1000m, "Desc2");
 
         fy.BeginClosing(); // FinancialYear enters closing state
 
-        Assert.Throws<DomainException>(() => journal.Finalize(fy, period));
+        Assert.Throws<DomainException>(() => journal.Validate(fy, period));
     }
 
     [Fact]
@@ -366,18 +341,16 @@ public class JournalEntryTests
         var bankChargesAccount = GetDirectPostingAccount(org, AccountType.Expense);
         var clearingAccount = GetDirectPostingAccount(org, AccountType.Liability);
 
-        journal.AddDebitLine(bankAccount, 19800.25m, "Main transfer");
-        journal.AddDebitLine(bankChargesAccount, 199.75m, "Fee");
-        journal.AddCreditLine(clearingAccount, 20000.00m, "Settle");
+        journal.AddLine(bankAccount, 19800.25m, "Main transfer");
+        journal.AddLine(bankChargesAccount, 199.75m, "Fee");
+        journal.AddLine(clearingAccount, -20000.00m, "Settle");
 
         Assert.Equal(3, journal.Lines.Count);
-        Assert.Equal(20000.00m, journal.TotalDebit);
-        Assert.Equal(20000.00m, journal.TotalCredit);
         Assert.True(journal.IsBalanced);
 
-        journal.Finalize(fy, period);
+        journal.Validate(fy, period);
 
-        Assert.Equal(JournalEntryStatus.Finalized, journal.Status);
+        Assert.Equal(JournalEntryStatus.Validated, journal.Status);
     }
     
     [Fact]
@@ -393,14 +366,14 @@ public class JournalEntryTests
         var incomeAccount = GetDirectPostingAccount(org, AccountType.Income); // Normally credit
 
         // Credit an asset
-        journal.AddCreditLine(assetAccount, 1000m, "Credit Asset");
+        journal.AddLine(assetAccount, -1000m, "Credit Asset");
         // Debit an income
-        journal.AddDebitLine(incomeAccount, 1000m, "Debit Income");
+        journal.AddLine(incomeAccount, 1000m, "Debit Income");
         
         Assert.True(journal.IsBalanced);
-        journal.Finalize(fy, period);
+        journal.Validate(fy, period);
         
-        Assert.Equal(JournalEntryStatus.Finalized, journal.Status);
+        Assert.Equal(JournalEntryStatus.Validated, journal.Status);
     }
     
     [Fact]
@@ -418,13 +391,13 @@ public class JournalEntryTests
         var contraAccount = org.AddLedgerAccount(group, $"A3_{uniqueCode}", "Accumulated Depr", null, false, true, AccountNature.Contra);
         var expenseAccount = GetDirectPostingAccount(org, AccountType.Expense);
 
-        journal.AddDebitLine(expenseAccount, 500m, "Depr Expense");
-        journal.AddCreditLine(contraAccount, 500m, "Accumulated Depr");
+        journal.AddLine(expenseAccount, 500m, "Depr Expense");
+        journal.AddLine(contraAccount, -500m, "Accumulated Depr");
         
         Assert.True(journal.IsBalanced);
-        journal.Finalize(fy, period);
+        journal.Validate(fy, period);
         
-        Assert.Equal(JournalEntryStatus.Finalized, journal.Status);
+        Assert.Equal(JournalEntryStatus.Validated, journal.Status);
     }
 
     [Fact]
@@ -440,19 +413,19 @@ public class JournalEntryTests
         var account1 = org.AddLedgerAccount(group, "A99_1", "Account 1", null, false, true);
         var account2 = org.AddLedgerAccount(group, "A99_2", "Account 2", null, false, true);
 
-        journal.AddDebitLine(account1, 100m, "Debit");
-        journal.AddCreditLine(account2, 100m, "Credit");
+        journal.AddLine(account1, 100m, "Debit");
+        journal.AddLine(account2, -100m, "Credit");
 
-        journal.Finalize(fy, period);
+        journal.Validate(fy, period);
         
         journal.Post("user", DateTimeOffset.UtcNow);
 
         Assert.Equal(JournalEntryStatus.Posted, journal.Status);
 
-        Assert.Throws<DomainException>(() => { journal.AddDebitLine(account1, 50m, "D"); });
-        Assert.Throws<DomainException>(() => { journal.AddCreditLine(account2, 50m, "C"); });
+        Assert.Throws<DomainException>(() => { journal.AddLine(account1, 50m, "D"); });
+        Assert.Throws<DomainException>(() => { journal.AddLine(account2, -50m, "C"); });
         Assert.Throws<DomainException>(() => { journal.RemoveLine(journal.Lines.First().Id); });
-        Assert.Throws<DomainException>(() => { journal.Finalize(fy, period); });
+        Assert.Throws<DomainException>(() => { journal.Validate(fy, period); });
     }
 
     [Fact]
@@ -468,19 +441,19 @@ public class JournalEntryTests
         var account1 = org.AddLedgerAccount(group, "A99_1", "Account 1", null, false, true);
         var account2 = org.AddLedgerAccount(group, "A99_2", "Account 2", null, false, true);
 
-        journal.AddDebitLine(account1, 100m, "Debit");
-        journal.AddCreditLine(account2, 100m, "Credit");
+        journal.AddLine(account1, 100m, "Debit");
+        journal.AddLine(account2, -100m, "Credit");
 
-        journal.Finalize(fy, period);
+        journal.Validate(fy, period);
         
         journal.Post("user", DateTimeOffset.UtcNow);
         journal.MarkReversed(Guid.NewGuid(), "user", DateTimeOffset.UtcNow);
 
         Assert.Equal(JournalEntryStatus.Reversed, journal.Status);
 
-        Assert.Throws<DomainException>(() => { journal.AddDebitLine(account1, 50m, "D"); });
-        Assert.Throws<DomainException>(() => { journal.AddCreditLine(account2, 50m, "C"); });
+        Assert.Throws<DomainException>(() => { journal.AddLine(account1, 50m, "D"); });
+        Assert.Throws<DomainException>(() => { journal.AddLine(account2, -50m, "C"); });
         Assert.Throws<DomainException>(() => { journal.RemoveLine(journal.Lines.First().Id); });
-        Assert.Throws<DomainException>(() => { journal.Finalize(fy, period); });
+        Assert.Throws<DomainException>(() => { journal.Validate(fy, period); });
     }
 }

@@ -13,9 +13,9 @@ public class LedgerPosting : Entity
     
     public DateTimeOffset PostingDate { get; private set; }
 
-    protected LedgerPosting() { }
+    private LedgerPosting() { }
 
-    internal LedgerPosting(Guid journalEntryId, Guid accountId, decimal amount, DateTimeOffset postingDate)
+    private LedgerPosting(Guid journalEntryId, Guid accountId, decimal amount, DateTimeOffset postingDate)
     {
         if (journalEntryId == Guid.Empty)
             throw new DomainException("JournalEntryId is required.");
@@ -31,5 +31,10 @@ public class LedgerPosting : Entity
         PostingDate = postingDate;
         CreatedAt = DateTimeOffset.UtcNow;
         UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public static LedgerPosting Create(Guid journalEntryId, Guid accountId, decimal amount, DateTimeOffset postingDate)
+    {
+        return new LedgerPosting(journalEntryId, accountId, amount, postingDate);
     }
 }

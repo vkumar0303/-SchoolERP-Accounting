@@ -20,6 +20,11 @@ public class CreateJournalEntryCommandHandler
     {
         if (command == null) throw new ArgumentNullException(nameof(command));
 
+        if (await _dbContext.IsRequestProcessedAsync(command.RequestId, cancellationToken))
+            return Guid.Empty; // Idempotent check
+
+        _dbContext.AddProcessedCommand(new ProcessedCommand(command.RequestId, nameof(CreateJournalEntryCommand), DateTimeOffset.UtcNow));
+
         var journalEntry = SchoolERP.Domain.Accounting.JournalEntry.Create(
             command.OrganizationId,
             command.FinancialYearId,
@@ -40,17 +45,21 @@ public class CreateJournalEntryCommandHandler
             if (ledger == null)
                 throw new InvalidOperationException($"LedgerAccount {lineDto.LedgerAccountId} not found.");
 
-            if (lineDto.IsDebit)
-            {
-                journalEntry.AddDebitLine(ledger, lineDto.Amount, lineDto.LineNarration, lineDto.CostCenterId, lineDto.DimensionTags);
-            }
-            else
-            {
-                journalEntry.AddCreditLine(ledger, lineDto.Amount, lineDto.LineNarration, lineDto.CostCenterId, lineDto.DimensionTags);
-            }
+            journalEntry.AddLine(ledger, lineDto.Amount, lineDto.LineNarration, lineDto.CostCenterId, lineDto.DimensionTags);
         }
 
         _dbContext.AddJournalEntry(journalEntry);
+        
+        _dbContext.AddAuditLog(new AccountingAuditLog(
+            entityName: "JournalEntry",
+            entityId: journalEntry.Id.ToString(),
+            actionType: "CREATED",
+            oldValue: null,
+            newValue: "Draft",
+            actor: "System", // Or command.UserId if passed
+            timestamp: DateTimeOffset.UtcNow
+        ));
+
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         return journalEntry.Id;

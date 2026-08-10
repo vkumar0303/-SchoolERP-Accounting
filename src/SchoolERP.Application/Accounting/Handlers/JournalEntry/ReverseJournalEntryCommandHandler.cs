@@ -27,6 +27,11 @@ public class ReverseJournalEntryCommandHandler
         if (string.IsNullOrWhiteSpace(command.UserId)) throw new ArgumentException("UserId is required.", nameof(command));
         if (string.IsNullOrWhiteSpace(command.Description)) throw new ArgumentException("Description is required.", nameof(command));
 
+        if (await _dbContext.IsRequestProcessedAsync(command.RequestId, cancellationToken))
+            return Guid.Empty;
+
+        _dbContext.AddProcessedCommand(new ProcessedCommand(command.RequestId, nameof(ReverseJournalEntryCommand), DateTimeOffset.UtcNow));
+
         await using var transaction = await _transactionManager.BeginTransactionAsync(cancellationToken);
 
         try
@@ -45,7 +50,7 @@ public class ReverseJournalEntryCommandHandler
             var financialYear = await _dbContext.GetFinancialYearAsync(reversalJournal.FinancialYearId, cancellationToken);
             var accountingPeriod = await _dbContext.GetAccountingPeriodAsync(reversalJournal.AccountingPeriodId, cancellationToken);
             
-            reversalJournal.Finalize(financialYear!, accountingPeriod!);
+            reversalJournal.Validate(financialYear!, accountingPeriod!);
             var ledgerPostings = reversalJournal.Post(command.UserId, DateTimeOffset.UtcNow);
             
             _dbContext.AddLedgerPostings(ledgerPostings);
@@ -54,7 +59,7 @@ public class ReverseJournalEntryCommandHandler
             _dbContext.AddAuditLog(new AccountingAuditLog(
                 entityName: "JournalEntry",
                 entityId: command.OriginalJournalEntryId.ToString(),
-                actionType: "Reverse",
+                actionType: "REVERSED",
                 oldValue: "Posted",
                 newValue: "Reversed",
                 actor: command.UserId,

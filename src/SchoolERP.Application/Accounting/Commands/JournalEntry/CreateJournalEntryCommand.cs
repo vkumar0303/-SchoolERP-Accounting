@@ -5,6 +5,7 @@ namespace SchoolERP.Application.Accounting.Commands.JournalEntry;
 
 public class CreateJournalEntryCommand
 {
+    public string RequestId { get; set; } = Guid.NewGuid().ToString();
     public Guid OrganizationId { get; set; }
     public Guid FinancialYearId { get; set; }
     public Guid AccountingPeriodId { get; set; }
@@ -21,7 +22,6 @@ public class CreateJournalEntryCommand
         public Guid LedgerAccountId { get; set; }
         public string LineNarration { get; set; } = null!;
         public decimal Amount { get; set; }
-        public bool IsDebit { get; set; }
         public Guid? CostCenterId { get; set; }
         public string? DimensionTags { get; set; }
     }

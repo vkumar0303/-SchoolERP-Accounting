@@ -24,13 +24,11 @@ public class JournalEntry : Entity
     public string? ReversedBy { get; private set; }
     public Guid? ReversalOfJournalEntryId { get; private set; }
     public Guid? ReversedByJournalEntryId { get; private set; }
+    public bool IsReversed { get; private set; }
 
     private readonly List<JournalEntryLine> _lines = new();
     public IReadOnlyCollection<JournalEntryLine> Lines => _lines.AsReadOnly();
-
-    public decimal TotalDebit => _lines.Sum(l => l.DebitAmount);
-    public decimal TotalCredit => _lines.Sum(l => l.CreditAmount);
-    public bool IsBalanced => TotalDebit == TotalCredit;
+    public bool IsBalanced => _lines.Sum(l => l.Amount) == 0m;
 
     protected JournalEntry() { Description = null!; SourceModule = null!; SourceReference = null!; EntryNumber = null!; }
 
@@ -110,47 +108,46 @@ public class JournalEntry : Entity
             description: description,
             voucherId: VoucherId);
             
+        if (IsReversed)
+            throw new DomainException("Journal already reversed");
+
+        IsReversed = true;
+            
         reversal.ReversalOfJournalEntryId = Id;
         
         // Invert all lines
         foreach(var line in _lines)
         {
-            reversal.AddReversalLine(line.LedgerAccountId, line.CreditAmount, line.DebitAmount, $"Reversal of: {line.LineNarration}");
+            reversal.AddLineInternal(line.LedgerAccountId, -line.Amount, $"Reversal of: {line.LineNarration}");
         }
 
         return reversal;
     }
 
-    public void AddDebitLine(LedgerAccount ledgerAccount, decimal amount, string lineNarration, Guid? costCenterId = null, string? dimensionTags = null)
+    public void AddLine(LedgerAccount ledgerAccount, decimal amount, string lineNarration, Guid? costCenterId = null, string? dimensionTags = null)
     {
         ValidateLineAddition(ledgerAccount);
         
-        var line = new JournalEntryLine(Id, ledgerAccount.Id, lineNarration, amount, 0m, costCenterId, dimensionTags);
+        var line = new JournalEntryLine(Id, ledgerAccount.Id, lineNarration, amount, costCenterId, dimensionTags);
         _lines.Add(line);
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
-    public void AddCreditLine(LedgerAccount ledgerAccount, decimal amount, string lineNarration, Guid? costCenterId = null, string? dimensionTags = null)
+    internal void AddLineInternal(Guid ledgerAccountId, decimal amount, string lineNarration)
     {
-        ValidateLineAddition(ledgerAccount);
-        
-        var line = new JournalEntryLine(Id, ledgerAccount.Id, lineNarration, 0m, amount, costCenterId, dimensionTags);
-        _lines.Add(line);
-        UpdatedAt = DateTimeOffset.UtcNow;
-    }
+        if (Status == JournalEntryStatus.Posted)
+            throw new DomainException("Cannot modify posted journal");
 
-    internal void AddReversalLine(Guid ledgerAccountId, decimal debitAmount, decimal creditAmount, string lineNarration)
-    {
-        if (Status != JournalEntryStatus.Draft)
-            throw new DomainException($"Cannot add lines to a journal entry in status '{Status}'.");
-
-        var line = new JournalEntryLine(Id, ledgerAccountId, lineNarration, debitAmount, creditAmount);
+        var line = new JournalEntryLine(Id, ledgerAccountId, lineNarration, amount);
         _lines.Add(line);
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
     public void RemoveLine(Guid lineId)
     {
+        if (Status == JournalEntryStatus.Posted)
+            throw new DomainException("Cannot modify posted journal");
+
         if (Status != JournalEntryStatus.Draft)
             throw new DomainException("Cannot remove lines from a non-draft journal entry.");
 
@@ -164,6 +161,9 @@ public class JournalEntry : Entity
 
     private void ValidateLineAddition(LedgerAccount ledgerAccount)
     {
+        if (Status == JournalEntryStatus.Posted)
+            throw new DomainException("Cannot modify posted journal");
+
         if (Status != JournalEntryStatus.Draft)
             throw new DomainException($"Cannot add lines to a journal entry in status '{Status}'.");
 
@@ -177,10 +177,10 @@ public class JournalEntry : Entity
             throw new DomainException("Cannot post directly to a control account (AllowDirectPosting is false).");
     }
 
-    public void Finalize(FinancialYear financialYear, AccountingPeriod accountingPeriod)
+    public void Validate(FinancialYear financialYear, AccountingPeriod accountingPeriod)
     {
         if (Status != JournalEntryStatus.Draft)
-            throw new DomainException($"Cannot finalize journal entry in status '{Status}'.");
+            throw new DomainException($"Cannot validate journal entry in status '{Status}'.");
 
         if (financialYear.Id != FinancialYearId)
             throw new DomainException("Supplied FinancialYear does not match JournalEntry's FinancialYearId.");
@@ -194,16 +194,13 @@ public class JournalEntry : Entity
         if (accountingPeriod.Status != AccountingPeriodStatus.Open)
             throw new DomainException("Cannot finalize journal entry because the AccountingPeriod is no longer Open.");
 
-        if (_lines.Count < 2)
-            throw new DomainException("Journal entry must have at least 2 lines to be finalized.");
+        if (_lines.Count == 0)
+            throw new DomainException("Journal entry must have at least one line to be validated.");
 
-        if (TotalDebit <= 0 || TotalCredit <= 0)
-            throw new DomainException("Journal entry must have positive total debit and credit amounts.");
+        if (_lines.Sum(l => l.Amount) != 0)
+            throw new DomainException("Journal entry must be balanced to be validated.");
 
-        if (!IsBalanced)
-            throw new DomainException("Journal entry must be balanced (TotalDebit == TotalCredit) to be finalized.");
-
-        Status = JournalEntryStatus.Finalized;
+        Status = JournalEntryStatus.Validated;
         FinalizedAt = DateTimeOffset.UtcNow;
         UpdatedAt = DateTimeOffset.UtcNow;
     }
@@ -211,16 +208,16 @@ public class JournalEntry : Entity
     public IReadOnlyCollection<LedgerPosting> Post(string userId, DateTimeOffset postedAt)
     {
         if (Status == JournalEntryStatus.Posted)
-            throw new DomainException("Already posted");
+            throw new DomainException("Journal already posted");
 
-        if (Status != JournalEntryStatus.Finalized)
-            throw new DomainException($"Cannot post a journal entry in status '{Status}'. Journal entry must be Finalized.");
+        if (Status != JournalEntryStatus.Validated)
+            throw new DomainException($"Cannot post a journal entry in status '{Status}'. Journal entry must be Validated.");
 
         if (!_lines.Any())
             throw new DomainException("Journal must have at least one line");
 
-        if (TotalDebit != TotalCredit)
-            throw new DomainException("Journal entry must be balanced (TotalDebit == TotalCredit) to be posted.");
+        if (_lines.Sum(l => l.Amount) != 0)
+            throw new DomainException("Journal entry must be balanced to be posted.");
 
         if (string.IsNullOrWhiteSpace(userId))
             throw new DomainException("User ID cannot be blank.");
@@ -233,10 +230,7 @@ public class JournalEntry : Entity
         var postings = new List<LedgerPosting>();
         foreach(var line in _lines)
         {
-            if (line.DebitAmount > 0)
-                postings.Add(new LedgerPosting(Id, line.LedgerAccountId, line.DebitAmount, postedAt));
-            if (line.CreditAmount > 0)
-                postings.Add(new LedgerPosting(Id, line.LedgerAccountId, -line.CreditAmount, postedAt));
+            postings.Add(LedgerPosting.Create(Id, line.LedgerAccountId, line.Amount, postedAt));
         }
 
         return postings.AsReadOnly();

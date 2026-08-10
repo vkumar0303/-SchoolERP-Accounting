@@ -26,6 +26,11 @@ public class PostJournalEntryCommandHandler
         if (command == null) throw new ArgumentNullException(nameof(command));
         if (string.IsNullOrWhiteSpace(command.UserId)) throw new ArgumentException("UserId is required.", nameof(command));
 
+        if (await _dbContext.IsRequestProcessedAsync(command.RequestId, cancellationToken))
+            return;
+
+        _dbContext.AddProcessedCommand(new ProcessedCommand(command.RequestId, nameof(PostJournalEntryCommand), DateTimeOffset.UtcNow));
+
         await using var transaction = await _transactionManager.BeginTransactionAsync(cancellationToken);
 
         try
@@ -44,8 +49,8 @@ public class PostJournalEntryCommandHandler
             var auditLog = new AccountingAuditLog(
                 entityName: "JournalEntry",
                 entityId: journalEntry.Id.ToString(),
-                actionType: "Post",
-                oldValue: "Finalized",
+                actionType: "POSTED",
+                oldValue: "Validated",
                 newValue: "Posted",
                 actor: command.UserId,
                 timestamp: DateTimeOffset.UtcNow

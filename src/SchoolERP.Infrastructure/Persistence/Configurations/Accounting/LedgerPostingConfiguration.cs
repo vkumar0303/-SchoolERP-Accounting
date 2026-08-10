@@ -23,5 +23,11 @@ public class LedgerPostingConfiguration : IEntityTypeConfiguration<LedgerPosting
             .WithMany()
             .HasForeignKey(x => x.AccountId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // Enforce immutability
+        foreach (var property in builder.Metadata.GetProperties())
+        {
+            property.SetAfterSaveBehavior(Microsoft.EntityFrameworkCore.Metadata.PropertySaveBehavior.Ignore);
+        }
     }
 }

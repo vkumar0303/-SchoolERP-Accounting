@@ -74,7 +74,7 @@ public class ReverseVoucherHandler
             var reversalVoucher = Voucher.CreateReversal(originalVoucher, targetFinancialYear, targetAccountingPeriod, command.ReversalVoucherNumber, command.ReversalDate, command.Reason, command.UserId);
             var reversalJournal = originalJournal.CreateReversal(command.UserId, command.Reason);
 
-            reversalJournal.Finalize(targetFinancialYear, targetAccountingPeriod);
+            reversalJournal.Validate(targetFinancialYear, targetAccountingPeriod);
             var ledgerPostings = reversalJournal.Post(command.UserId, reversedAt);
             
             originalVoucher.MarkReversed(reversalVoucher.Id, command.UserId, reversedAt, command.Reason);
